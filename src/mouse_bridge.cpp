@@ -760,7 +760,7 @@ void TraceWhackHammer(uint32_t controls, uint8_t* base) {
       cursor ? Read(base, cursor + 0x4C) : uint32_t(-1),
       uint32_t(pointer_now.has_value()), uint32_t(ui_inside), scene, uint32_t(scene == kScenePlaying),
       uint32_t(BoardPaused(base, board)), uint32_t(mouse_item_cursor.load())};
-  static std::array<uint32_t, 12> previous{~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
+  static std::array<uint32_t, 13> previous{~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
   if (state == previous) return;
   previous = state;
   REXLOG_INFO("PvZ whack hammer: mouse_active {} pc_mode {} plant_mouse {} packet {} usable_seed {} shovel {} cursor_type {} "
