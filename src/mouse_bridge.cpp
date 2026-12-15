@@ -745,9 +745,21 @@ void TraceWhackHammer(uint32_t controls, uint8_t* base) {
         MouseSeedBank(board, controls, base), Read(base, board + 0x1B4), selection.controls,
         MouseCursor(board, base) ? Read(base, MouseCursor(board, base) + 0x4C) : uint32_t(-1));
   }
+  // Every board, once: its mode and scene. The Adventure level that shows the hammer may not be mode 31, so this
+  // line is how we learn which mode each level reports. Always on, one line per board.
+  static uint32_t seen_board = 0;
+  if (board && app && board != seen_board && Read(base, board) == kBoard) {
+    seen_board = board;
+    REXLOG_INFO("PvZ board entered: board {:08X} mode {} scene {}", board, int32_t(GameMode(base, app)),
+        int32_t(GameScene(base, app)));
+  }
   if (!(REXCVAR_GET(pvz_input_trace) || rex::cvar::Query<bool>("pvz_hitch_profile"))) return;
-  if (!board || !app || Read(base, board) != kBoard || GameMode(base, app) != kModeWhackAZombie) return;
+  if (!board || !app || Read(base, board) != kBoard) return;
+  // Traced on mode 31 (Whack-a-Zombie) and on any board whose cursor is the hammer (type 7), so the same
+  // hammer-state lines appear in every level where the hammer shows up.
   const auto cursor = MouseCursor(board, base);
+  const bool hammer_cursor = cursor && Read(base, cursor + 0x4C) == 7;
+  if (GameMode(base, app) != kModeWhackAZombie && !hammer_cursor) return;
   // The draw gates that the hammer hook checks after the ones above: a pointer in the UI frame, a playing scene,
   // the board not paused, and the hammer's own state (cursor type 7 and the mouse's cursor being this controls).
   std::optional<pvz::Point> pointer_now;
