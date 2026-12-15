@@ -36,8 +36,9 @@ class TouchOverlay(context: Context) : View(context) {
         var pointer = NO_POINTER
     }
 
+    // The A button is not here: it sent a gamepad press, which hands input ownership to the controller and hides the
+    // Whack-a-Zombie hammer until the next touch. In Ratón táctil the finger alone is the mouse.
     private val buttons = listOf(
-        Button(Action.A, "A"),
         Button(Action.RIGHT_CLICK, "Clic der."),
         Button(Action.SHOVEL, "Pala"),
         Button(Action.PAUSE, "Pausa"),
