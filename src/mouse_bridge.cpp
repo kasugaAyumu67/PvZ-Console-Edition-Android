@@ -748,15 +748,25 @@ void TraceWhackHammer(uint32_t controls, uint8_t* base) {
   if (!(REXCVAR_GET(pvz_input_trace) || rex::cvar::Query<bool>("pvz_hitch_profile"))) return;
   if (!board || !app || Read(base, board) != kBoard || GameMode(base, app) != kModeWhackAZombie) return;
   const auto cursor = MouseCursor(board, base);
+  // The draw gates that the hammer hook checks after the ones above: a pointer in the UI frame, a playing scene,
+  // the board not paused, and the hammer's own state (cursor type 7 and the mouse's cursor being this controls).
+  std::optional<pvz::Point> pointer_now;
+  { std::lock_guard lock(pointer_mutex); pointer_now = pointer; }
+  const bool ui_inside = pointer_now && pvz::MapUiPointer(*pointer_now).has_value();
+  const auto scene = uint32_t(GameScene(base, app));
   const std::array state{
       uint32_t(MouseActive()), uint32_t(PcMouseMode()), uint32_t(PlantMouse(controls, base)),
       uint32_t(selection.packet >= 0), uint32_t(selection.usable_seed), uint32_t(selection.shovel),
-      cursor ? Read(base, cursor + 0x4C) : uint32_t(-1)};
-  static std::array<uint32_t, 7> previous{~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
+      cursor ? Read(base, cursor + 0x4C) : uint32_t(-1),
+      uint32_t(pointer_now.has_value()), uint32_t(ui_inside), scene, uint32_t(scene == kScenePlaying),
+      uint32_t(BoardPaused(base, board)), uint32_t(mouse_item_cursor.load())};
+  static std::array<uint32_t, 12> previous{~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
   if (state == previous) return;
   previous = state;
-  REXLOG_INFO("PvZ whack hammer: mouse_active {} pc_mode {} plant_mouse {} packet {} usable_seed {} shovel {} cursor_type {}",
-      state[0], state[1], state[2], state[3], state[4], state[5], int32_t(state[6]));
+  REXLOG_INFO("PvZ whack hammer: mouse_active {} pc_mode {} plant_mouse {} packet {} usable_seed {} shovel {} cursor_type {} "
+      "pointer {} pointer_in_ui {} scene {} playing {} paused {} item_cursor {}",
+      state[0], state[1], state[2], state[3], state[4], state[5], int32_t(state[6]),
+      state[7], state[8], int32_t(state[9]), state[10], state[11], state[12]);
 }
 
 void CancelCobAimNative(PPCContext& ctx, uint8_t* base, uint32_t controls);
