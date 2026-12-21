@@ -144,7 +144,7 @@ Vulkan), o un log de la compilación de CI que muestre su estructura.
 
 1. Ver si la barra de estado y la de navegación siguen apareciendo tras abrir el juego y tras girar el móvil.
 2. Activar el registro, jugar un nivel y revisar el archivo: `top=` y `therm=`.
-3. Plegar y desplegar la bandeja con la pestaña; comprobar que A, Pala, Pausa y Clic der. funcionan.
+3. (Obsoleto desde la sesión 15: la bandeja de botones ya no existe.)
 4. Probar la pantalla de título: "Press A to Start" debe responder al botón A.
 
 ### Sesión 3: no se podía iniciar tocando la pantalla
@@ -683,3 +683,29 @@ Si no aparece, el log `PvZ board entered: ... mode N` (siempre activo) dirá qu�
 **Riesgo abierto (de otros ports).** El port MW2 de Android desactivó el `VkPipelineCache` persistente en GPUs Mali
 porque el driver se bloqueaba al compilar pipelines. Nuestro parche 0014 lo usa en todas las GPUs. Si aparecen bloqueos
 al cargar escenas nuevas en el Poco (Mali-G925), el primer paso es una cvar para apagar el caché y comparar.
+
+### Sesión 15: botones táctiles fuera, interruptor del caché de pipelines, ultrawide (sin compilar)
+
+**Botones de la pantalla táctil quitados.** `TouchOverlay.kt` ya no dibuja la columna (Clic der., Pala, Pausa) ni la
+pestaña. Queda solo la capa de ratón: un dedo es clic izquierdo donde toca, arrastrar mueve el puntero, levantar suelta.
+Consecuencias: no hay clic derecho (cancelar, excavar con la pala), ni tecla de pala (X) ni de pausa (Escape) en el
+modo táctil. El modo *Botones táctiles* y el mando Bluetooth siguen teniendo todo. Sin compilar.
+
+**Interruptor del caché de pipelines (parche 0021).** `vulkan_driver_pipeline_cache` (por defecto `true`, requiere
+reinicio). Con `0`: no se carga ni se guarda `VkPipelineCache` y no se toma el mutex alrededor de
+`vkCreateGraphicsPipelines`, así que los hilos de creación vuelven a correr en paralelo. Motivo: el mutex del parche
+0014 serializa la creación de pipelines; y otro port (MW2 Android) desactivó el caché en Mali por bloqueos del driver.
+Prueba: dos partidas con el interruptor en `1` y en `0`, comparar la línea `VulkanPipelineCache` y `mali-compiler`
+del registro de rendimiento, y los tirones al cargar escenas nuevas.
+- Verificado: los 19 parches anteriores + 0021 aplican con `git am` sin conflictos sobre ReXGlue 0.10.0.
+- **No verificado**: la compilación de `pipeline_cache.cpp`. Faltan submódulos vendorizados (xxhash, etc.) en el zip.
+
+**Ultrawide sin estirar: estado.** No está hecho. Lo que se encontró en el SDK 0.10.0:
+- El presentador toma el tamaño del cuadro (`frontbuffer_width/height`) y el aspecto que llegan del juego. El juego
+  fija 1280×720; `present_letterbox` solo centra ese cuadro, y `present_safe_area_x/y` recorta, no amplía.
+- `video_mode_width/height` solo cambia lo que el juego *lee* con `VdQueryVideoMode`; no cambia el backbuffer que el
+  juego dibuja.
+- El parche 0016 (relleno de las barras con los bordes) es un filtro; se descarta por pedido del usuario.
+- El repo de Android TV no implementa un modo ancho: solo tiene desplazamientos fijos `(240, 80)` en un motor distinto.
+Para un ultrawide real hay que hacer que el juego dibuje un backbuffer más ancho. Eso depende del código generado del
+xex (`default.xex` coincide con el SHA-256 de `config/game.lock.json`) y de cómo fija su superficie de render.

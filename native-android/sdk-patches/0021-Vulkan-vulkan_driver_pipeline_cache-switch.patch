@@ -1,0 +1,57 @@
+From 0db911ce24816f07318c592c05672b1232256ebb Mon Sep 17 00:00:00 2001
+From: pvz <a@b>
+Date: Mon, 21 Dec 2026 03:02:22 +0000
+Subject: [PATCH] Vulkan: vulkan_driver_pipeline_cache switch
+
+---
+ src/graphics/vulkan/pipeline_cache.cpp | 18 ++++++++++++++++--
+ 1 file changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/src/graphics/vulkan/pipeline_cache.cpp b/src/graphics/vulkan/pipeline_cache.cpp
+index 68f0047..07f4918 100644
+--- a/src/graphics/vulkan/pipeline_cache.cpp
++++ b/src/graphics/vulkan/pipeline_cache.cpp
+@@ -56,6 +56,12 @@ REXCVAR_DEFINE_INT32(
+     .range(-1, 32)
+     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+ 
++// PvZ Android port (2026-12-21): the driver's VkPipelineCache can be turned off to compare, or if a driver stalls while
++// it compiles (another Android port disables it on Mali for that reason). Off: no file, no cache, and no mutex around
++// vkCreateGraphicsPipelines, so the creation threads run in parallel again.
++REXCVAR_DEFINE_BOOL(vulkan_driver_pipeline_cache, true, "GPU/Vulkan",
++                    "Keep a driver VkPipelineCache, loaded and saved between launches (restart required)");
++
+ REXCVAR_DEFINE_BOOL(vulkan_tessellation_wireframe, false, "GPU/Vulkan",
+                     "Render tessellation as wireframe")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+@@ -397,6 +403,10 @@ bool VulkanPipelineCache::Initialize() {
+ void VulkanPipelineCache::InitializeVulkanPipelineCache(const std::filesystem::path& path) {
+   // A different title (or a second init): the previous cache is saved and destroyed first.
+   ShutdownVulkanPipelineCache();
++  if (!REXCVAR_GET(vulkan_driver_pipeline_cache)) {
++    REXGPU_INFO("VulkanPipelineCache: driver pipeline cache disabled (vulkan_driver_pipeline_cache 0)");
++    return;
++  }
+   const ui::vulkan::VulkanDevice* const vulkan_device = command_processor_.GetVulkanDevice();
+   const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
+   const VkDevice device = vulkan_device->device();
+@@ -3556,10 +3566,14 @@ bool VulkanPipelineCache::EnsurePipelineCreated(const PipelineCreationArguments&
+   VkPipeline pipeline;
+   VkResult create_result;
+   {
+-    std::lock_guard<std::mutex> lock(vulkan_pipeline_cache_lock_);
++    // The handle is only set during init, so reading it here needs no lock. Without a cache there is nothing shared
++    // to protect, and the creation threads run in parallel.
++    const bool has_cache = vulkan_pipeline_cache_ != VK_NULL_HANDLE;
++    std::unique_lock<std::mutex> lock(vulkan_pipeline_cache_lock_, std::defer_lock);
++    if (has_cache) lock.lock();
+     create_result = dfn.vkCreateGraphicsPipelines(device, vulkan_pipeline_cache_, 1,
+                                                   &pipeline_create_info, nullptr, &pipeline);
+-    if (create_result == VK_SUCCESS &&
++    if (has_cache && create_result == VK_SUCCESS &&
+         ++vulkan_pipeline_cache_new_pipelines_ % kVulkanPipelineCacheSaveInterval == 0) {
+       SaveVulkanPipelineCacheLocked();
+     }
+-- 
+2.43.0
+
