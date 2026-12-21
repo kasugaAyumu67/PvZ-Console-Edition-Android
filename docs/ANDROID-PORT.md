@@ -661,3 +661,25 @@ comportamiento. Comprobado con `git am` sobre `src/kernel/xboxkrnl/xboxkrnl_io.c
 
 Referencia de formato: `docs/native-port/assets.md` describe `game_0.dat` dentro del contenedor (encabezado de 12 bytes,
 magic `0xFEEDDEAD`, versión 8). Aún no hay un escritor de guardados para Android.
+
+### Sesión 14: Mola mazo en Adventure 2-5 (sin compilar)
+
+**Causa.** El repo de PC tiene `IsWhackAZombie()` (`guest_layout.h`, `LawnApp::IsWhackAZombie` en 821A86B0): un tablero es
+Whack-a-Zombie si su modo es 31, o si es Adventure (modo 0 o 1) y el perfil marca el nivel 15 (2-5). El port de Android
+comparaba `GameMode == 31` en 16 sitios, así que en 2-5 (que conserva su modo de Adventure) no ponía el martillo (tipo de
+cursor 7), no lo dibujaba y no enrutaba los toques como minijuego. En el minijuego sí aparece, como confirma el usuario.
+
+**Cambios** (`src/guest_layout.h`, `src/mouse_bridge.cpp`, `tests/pointer_mapping_test.cpp`):
+- Se añade `IsWhackAZombie()` igual que en el repo de PC.
+- Todas las comprobaciones de martillo usan `IsWhackAZombie()` en lugar de `== kModeWhackAZombie`. En `PcFieldClick`
+  y `ConsoleWhackClick` se usa un booleano `mini_whack`, calculado junto a `mini_mode`.
+- El enrutado de jugador único acepta el modo 1 con 2-5, como en PC.
+- La prueba de host de `IsWhackAZombie` (los mismos casos que en PC) compila con `g++ -std=c++23` y pasa.
+
+**Sin verificar en dispositivo.** Los offsets (`app+0x900`, `app+0x9FC`, `profile+0x21C`) vienen del repo de PC; el
+port usa el mismo XEX, pero hay que comprobarlo. Prueba: jugar 2-5 y ver el martillo y que los toques golpean zombis.
+Si no aparece, el log `PvZ board entered: ... mode N` (siempre activo) dirá qué modo reporta el tablero.
+
+**Riesgo abierto (de otros ports).** El port MW2 de Android desactivó el `VkPipelineCache` persistente en GPUs Mali
+porque el driver se bloqueaba al compilar pipelines. Nuestro parche 0014 lo usa en todas las GPUs. Si aparecen bloqueos
+al cargar escenas nuevas en el Poco (Mali-G925), el primer paso es una cvar para apagar el caché y comparar.

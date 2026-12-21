@@ -656,7 +656,7 @@ bool PlantMouse(uint32_t controls, uint8_t* base) {
   // bonus single-player boards at 37-50/90. They use the same native bank
   // and primary controls. Keep cinematic/service/multiplayer modes outside
   // this route, along with Heavy Weapon's separate input model.
-  const bool single_player = mode == kModeAdventure || mode == 90 ||
+  const bool single_player = mode == kModeAdventure || (mode == 1 && IsWhackAZombie(base, app)) || mode == 90 ||
       (mode >= 2 && mode <= 71 && mode != kModeHeavyWeapon && mode != kModeZenGarden && mode != kModeTreeOfWisdom);
   const bool izombie = (mode >= 53 && mode <= 69 && (mode & 1)) || mode == 71;
   const bool multiplayer = pvz::LocalPlayersActive() && (mode >= 73 && mode <= 89);
@@ -714,7 +714,7 @@ void HideUnselectedCursor(uint32_t controls, uint8_t* base) {
   // The console Update rebuilds this preview every frame. Mouse mode needs
   // an empty hand until a card is picked. Costs/cooldowns stay in guest code.
   const auto app = BoardApp(base, selection.board);
-  if (cursor) { Write(base, cursor + 0x44, uint32_t(-1)); Write(base, cursor + 0x4C, selection.shovel ? 6 : GameMode(base, app) == kModeWhackAZombie ? 7 : 0); }
+  if (cursor) { Write(base, cursor + 0x44, uint32_t(-1)); Write(base, cursor + 0x4C, selection.shovel ? 6 : IsWhackAZombie(base, app) ? 7 : 0); }
   Write(base, controls + 0xC0, uint32_t(-1));
   base[controls + 0xC5] = 0;
 }
@@ -736,7 +736,7 @@ void TraceWhackHammer(uint32_t controls, uint8_t* base) {
   // Entry line, once per Whack-a-Zombie board and always on (no trace flag): it shows whether this code runs in the
   // minigame at all, and the values of the PlantMouse() conditions. Board mode 31 = Whack-a-Zombie.
   static uint32_t entry_board = 0;
-  if (board && app && board != entry_board && Read(base, board) == kBoard && GameMode(base, app) == kModeWhackAZombie) {
+  if (board && app && board != entry_board && Read(base, board) == kBoard && IsWhackAZombie(base, app)) {
     entry_board = board;
     REXLOG_INFO("PvZ whack entry: board {:08X} controls {:08X} controls_type {:08X} (gamepad {:08X}) controls_user {} mouse_user {} "
         "mouse_active {} pc_mode {} plant_mouse {} seed_bank {:08X} secondary {:08X} selection_controls {:08X} cursor_type {}",
@@ -759,7 +759,7 @@ void TraceWhackHammer(uint32_t controls, uint8_t* base) {
   // hammer-state lines appear in every level where the hammer shows up.
   const auto cursor = MouseCursor(board, base);
   const bool hammer_cursor = cursor && Read(base, cursor + 0x4C) == 7;
-  if (GameMode(base, app) != kModeWhackAZombie && !hammer_cursor) return;
+  if (!IsWhackAZombie(base, app) && !hammer_cursor) return;
   // The draw gates that the hammer hook checks after the ones above: a pointer in the UI frame, a playing scene,
   // the board not paused, and the hammer's own state (cursor type 7 and the mouse's cursor being this controls).
   std::optional<pvz::Point> pointer_now;
@@ -868,6 +868,7 @@ class MouseDispatch {
   uint32_t widget = 0, widget_vtable = 0, help = 0, chooser = 0;
   uint32_t primary = 0, app = 0;
   int tutorial = 0, mini_mode = 0;
+  bool mini_whack = false;
   bool shovel_lesson = false;
 
   uint32_t Call(PPCFunc* fn, uint32_t self, int x, int y, int click) {
@@ -916,7 +917,7 @@ class MouseDispatch {
     const auto uses = Read(base, packet + 0x68);
     Write(base, controls + 0xBC, uint32_t(selection.packet));
     const auto app = BoardApp(base, board);
-    const auto whack_cursor = GameMode(base, app) == kModeWhackAZombie ? MouseCursor(board, base) : 0;
+    const auto whack_cursor = IsWhackAZombie(base, app) ? MouseCursor(board, base) : 0;
     if (whack_cursor) {
       Write(base, whack_cursor + 0x44, Read(base, packet + 0x50));
       Write(base, whack_cursor + 0x4C, 1);
@@ -1100,7 +1101,7 @@ class MouseDispatch {
       return false;
     }
     const bool whack_hammer = focused_root && Read(base, focused_root) == kBoard &&
-        BoardMode(base, focused_root) == kModeWhackAZombie && MouseCursorType(focused_root, base) == 7;
+        IsWhackAZombie(base, BoardApp(base, focused_root)) && MouseCursorType(focused_root, base) == 7;
     if ((!focused_root || Read(base, focused_root) != kBoard ||
         (!selection.shovel && !selection.usable_seed && selection.packet < 0 && !whack_hammer)) &&
         mouse_item_cursor.exchange(false))
@@ -1248,6 +1249,7 @@ class MouseDispatch {
     tutorial = int32_t(Read(base, widget + 0x5620));
     shovel_lesson = InShovelLesson(base, widget);
     mini_mode = int(GameMode(base, app));
+    mini_whack = IsWhackAZombie(base, app);
     if (GameScene(base, app) != kScenePlaying && !shovel_lesson) return;
     if (shovel) {
       if (mini_mode == kModeVersus) return; // VS has no shovel bank.
@@ -1636,6 +1638,7 @@ class MouseDispatch {
     tutorial = int32_t(Read(base, widget + 0x5620));
     shovel_lesson = InShovelLesson(base, widget);
     mini_mode = int(GameMode(base, app));
+    mini_whack = IsWhackAZombie(base, app);
     if (IntroClick() || ZombiquariumClick() || ConsoleBeghouledClick() || ConsoleWhackClick() ||
         HeavyWeaponClick()) return true;
     if (PcMouseMode() && PlantMouse(primary, base) ? PcBoardClick() : ConsoleBoardClick()) return true;
@@ -1729,7 +1732,7 @@ class MouseDispatch {
     return false;
   }
   bool ConsoleWhackClick() {
-    if (!PcMouseMode() && mini_mode == kModeWhackAZombie && PlantMouse(primary, base)) {
+    if (!PcMouseMode() && mini_whack && PlantMouse(primary, base)) {
       const auto local = pvz::MapBoardPointer(event.point);
       if (!event.down || !local || BoardPaused(base, widget)) return true;
       const int packet = PacketAt(selection.bank, *local, base);
@@ -1984,7 +1987,7 @@ class MouseDispatch {
     const auto challenge = Read(base, widget + 0x1D4);
     if (mini_mode == kModeBeghouled || mini_mode == kModeZombiquarium || mini_mode == kModeBeghouledTwist ||
         (mini_mode == kModeSlotMachine && Read(base, hit + 4) == 22) ||
-        (mini_mode == kModeWhackAZombie && selection.packet < 0 && !selection.usable_seed)) {
+        (mini_whack && selection.packet < 0 && !selection.usable_seed)) {
       if (mini_mode == kModeBeghouled && BeghouledSecondClick(hit, local)) return true;
       Call(sub_82153300, challenge, int(local.x), int(local.y), int(hit));
       if (mini_mode == kModeBeghouled && base[challenge + 0x28]) {
@@ -2257,7 +2260,7 @@ void ApplyPointer(PPCContext& ctx, uint32_t controls, uint8_t* base, std::option
       // Whack-a-Zombie swings at the pointer itself; snapping its hammer to
       // a cell made it jump between the pointer and the cell.
       // Cob Cannon aiming (+D0) follows the pointer too, like the PC target.
-      if (lawn && GameMode(base, app) != kModeWhackAZombie && !base[controls + 0xD0]) state(4);
+      if (lawn && !IsWhackAZombie(base, app) && !base[controls + 0xD0]) state(4);
       else if (Read(base, controls + 0x68) != 1) state(1);
       if (REXCVAR_GET(pvz_input_trace) && lawn)
         REXLOG_INFO("PvZ console pointer {},{} target {},{}", snapshot->x, snapshot->y,
@@ -2627,11 +2630,11 @@ REX_HOOK_RAW(sub_8216F3D0) {
   // cell, stealing clicks from nearby plants. Use PC image bounds, with a
   // small margin for sun and the original PC hammer collection allowance.
   const pvz::Point point{float(ctx.r4.s32), float(ctx.r5.s32)};
-  const auto mode = BoardMode(base, board);
-  const int margin = type == 4 || mode == kModeWhackAZombie ? 15 : 0;
-  const int extra_height = mode == kModeWhackAZombie ? 30 : 0;
+  const auto whack = IsWhackAZombie(base, BoardApp(base, board));
+  const int margin = type == 4 || whack ? 15 : 0;
+  const int extra_height = whack ? 30 : 0;
   const auto cursor = MouseCursor(board, base);
-  const bool hand_free = type != 16 || mode == kModeWhackAZombie ||
+  const bool hand_free = type != 16 || whack ||
       (cursor && (Read(base, cursor + 0x4C) == 0 || Read(base, cursor + 0x4C) == 7) && selection.packet < 0 && !selection.shovel);
   const bool hit = !base[coin + 0x5C] && !base[coin + 0x74] && Read(base, coin + 0x84) != 7 &&
       hand_free && pvz::InRect(point, Float(base, coin + 0x40) - margin,
@@ -2900,7 +2903,7 @@ REX_HOOK_RAW(sub_8218B8A0) {
     bool inside = false;
     { std::lock_guard lock(pointer_mutex); inside = pointer && pvz::MapUiPointer(*pointer).has_value(); }
     // Whack-a-Zombie's hammer replaces the system cursor, as on PC.
-    const bool hammer = app && GameMode(base, app) == kModeWhackAZombie && MouseCursorType(board, base) == 7;
+    const bool hammer = app && IsWhackAZombie(base, app) && MouseCursorType(board, base) == 7;
     const bool holding = inside && PcMouseMode() && selection.controls == controls &&
         (selection.shovel || selection.usable_seed || selection.packet >= 0 || selection.butter || hammer) && board && app &&
         (GameScene(base, app) == kScenePlaying || InShovelLesson(base, board)) && !BoardPaused(base, board);
