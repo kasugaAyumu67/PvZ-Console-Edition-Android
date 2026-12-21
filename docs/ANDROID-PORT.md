@@ -709,3 +709,10 @@ del registro de rendimiento, y los tirones al cargar escenas nuevas.
 - El repo de Android TV no implementa un modo ancho: solo tiene desplazamientos fijos `(240, 80)` en un motor distinto.
 Para un ultrawide real hay que hacer que el juego dibuje un backbuffer más ancho. Eso depende del código generado del
 xex (`default.xex` coincide con el SHA-256 de `config/game.lock.json`) y de cómo fija su superficie de render.
+
+### Sesión 16: artefacto `pvz-generated-code` (para el ultrawide)
+
+El workflow sube `generated/default` (el C++ traducido de `default.xex`) como artefacto `pvz-generated-code`, con 7 días
+de retención, también cuando la traducción viene de la caché. Sirve para buscar en texto plano el tamaño del backbuffer,
+el layout del tablero y el fondo sin tener la build de PC. **Es código derivado del juego: no lo dejes en un repo
+público.** Sin compilar ni ejecutar el workflow.

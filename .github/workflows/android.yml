@@ -258,6 +258,18 @@ jobs:
           path: generated/default
           key: ${{ steps.gkey.outputs.key }}
 
+      # Debugging aid for the ultrawide work: the translated C++ of default.xex as a downloadable artifact, so the
+      # layout code can be searched without a local build. It is copied from the cache too, so it also uploads when
+      # codegen was skipped. Do not keep it public: the code is derived from the game (retention-days: 7).
+      - name: Upload the generated game code (debugging, ultrawide)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvz-generated-code
+          path: generated/default
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Upload the codegen log (when translating failed)
         if: failure()
         uses: actions/upload-artifact@v4
