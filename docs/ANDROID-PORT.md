@@ -716,3 +716,15 @@ El workflow sube `generated/default` (el C++ traducido de `default.xex`) como ar
 de retención, también cuando la traducción viene de la caché. Sirve para buscar en texto plano el tamaño del backbuffer,
 el layout del tablero y el fondo sin tener la build de PC. **Es código derivado del juego: no lo dejes en un repo
 público.** Sin compilar ni ejecutar el workflow.
+
+### Sesión 17: instalación completa y auditoría del PC (sin compilar)
+
+Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). Aplicable al port Android:
+- **P1 #3 (importar y arrancar):** `PvzPaths.isInstalled` miraba solo `default.xex`, así que una importación que se
+  cortaba después dejaba el launcher creyendo que el juego estaba listo. Ahora exige `default.xex`, `main.pak` y
+  `en.pak` no vacíos. Sin hashes en cada arranque (main.pak pesa 53 MB).
+- **Pendiente:** P1 #2 (errores de borrado y escritura que se reportan como éxito) y P1 #4 (montar paks mientras se
+  dibuja) viven en el código nativo del port (`save_storage`, `import_dialog`); no se han revisado aquí.
+- **No aplican al port Android:** P1 #1, #5, #6, #7 (red y multijugador nativo).
+- **Entrada:** el modo de control se lee una vez al abrir `GameActivity` (`ControlsPrefs.mode`), así que no se puede
+  cambiar durante la partida. Para "cualquier esquema en cualquier momento" hace falta un cambio de overlay en vivo.
