@@ -146,13 +146,39 @@ class GameActivity : SDLActivity() {
         gearButton = ImageView(this).apply {
             contentDescription = "Editar botones"
             setImageResource(android.R.drawable.ic_menu_manage)
-            setOnClickListener { startActivity(Intent(this@GameActivity, ControlsEditorActivity::class.java)) }
+            setOnClickListener { toggleEditor() }
             layoutParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END)
                 .apply { setMargins(0, 0, dp(8), dp(8)) }
         }
         controls.addView(statusButton)
         controls.addView(gearButton)
         applyMode(ControlsPrefs.mode(this))
+    }
+
+    // The editor of the buttons: the gear opens it on this same screen, and it closes with "Listo" or the gear again.
+    private var editPanel: EditorPanel? = null
+
+    private fun toggleEditor() {
+        if (editPanel != null) {
+            closeEditor()
+            return
+        }
+        val pad = overlay as? GamepadOverlay ?: return
+        pad.editable = true
+        editPanel = EditorPanel(this, pad) { closeEditor() }.also {
+            controls.addView(it, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        }
+    }
+
+    private fun closeEditor() {
+        editPanel?.let { controls.removeView(it) }
+        editPanel = null
+        (overlay as? GamepadOverlay)?.apply {
+            onSelected = null
+            editable = false
+            reload()
+        }
     }
 
     /** One tap on the tomb: touch with the finger, then the buttons, then Bluetooth, then back to the finger. */
@@ -168,6 +194,7 @@ class GameActivity : SDLActivity() {
 
     /** Swaps the overlay for the mode, releasing whatever the old one still holds, and sets the tomb and the gear. */
     private fun applyMode(mode: String) {
+        closeEditor()
         overlay?.let { old ->
             (old as? TouchOverlay)?.releaseAll()
             (old as? GamepadOverlay)?.releaseAll()

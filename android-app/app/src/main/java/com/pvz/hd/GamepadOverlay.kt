@@ -25,9 +25,12 @@ import kotlin.math.sin
  * console pad does.
  *
  * With [editable] the view sends nothing: a finger selects a control, and dragging moves it. The editor
- * (ControlsEditorActivity) changes the size and opacity through [restyle].
+ * (EditorPanel, on the game screen) changes the size and opacity through [restyle].
  */
-class GamepadOverlay(context: Context, private val editable: Boolean) : View(context) {
+class GamepadOverlay(context: Context, editable: Boolean) : View(context) {
+    /** Off: the buttons send to the game. On: the editor is open on this screen (a finger picks and drags). */
+    var editable: Boolean = editable
+
     /** Editor: a finger picked [PadControl]. */
     var onSelected: ((PadControl) -> Unit)? = null
 
@@ -243,7 +246,7 @@ class GamepadOverlay(context: Context, private val editable: Boolean) : View(con
     }
 
     private fun radiusOf(control: PadControl): Float =
-        control.baseDp * density / 2f * layouts.getValue(control).scale
+        control.baseFrac * area.height() / 2f * layouts.getValue(control).scale
 
     private fun centreX(control: PadControl): Float = area.left + layouts.getValue(control).x * area.width()
 

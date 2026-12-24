@@ -22,15 +22,16 @@ enum class PadAction(val label: String, val defaultKey: Int, val xinput: Int) {
  * MOVE is the cruceta or the joystick, depending on [ControlsPrefs.stick]. The names of the buttons are the
  * [PadAction] names, so a control maps to its action by name.
  */
-enum class PadControl(val label: String, val baseDp: Int, val defaultX: Float, val defaultY: Float) {
-    MOVE("", 132, 0.14f, 0.62f),
-    Y("Y", 64, 0.89f, 0.28f),
-    X("X", 64, 0.82f, 0.52f),
-    B("B", 64, 0.95f, 0.52f),
-    A("A", 64, 0.89f, 0.76f),
-    LB("LB", 64, 0.08f, 0.12f),
-    RB("RB", 64, 0.92f, 0.12f),
-    START("Start", 56, 0.50f, 0.90f),
+/** baseFrac is the diameter as a fraction of the screen height (1 = the base size); the defaults are the design's. */
+enum class PadControl(val label: String, val baseFrac: Float, val defaultX: Float, val defaultY: Float) {
+    MOVE("", 0.276f, 0.1068f, 0.7805f),
+    Y("Y", 0.1453f, 0.9445f, 0.7023f),
+    X("X", 0.1477f, 0.8608f, 0.7016f),
+    B("B", 0.1508f, 0.8167f, 0.8422f),
+    A("A", 0.1516f, 0.9019f, 0.8438f),
+    LB("LB", 0.1445f, 0.0556f, 0.4406f),
+    RB("RB", 0.1445f, 0.9459f, 0.4406f),
+    START("Start", 0.11f, 0.50f, 0.90f),
 }
 
 /**

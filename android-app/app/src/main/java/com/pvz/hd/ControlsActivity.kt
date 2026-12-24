@@ -65,10 +65,6 @@ class ControlsActivity : Activity() {
         }
         column.addView(stickButton, wrap(top = dp(8)))
         column.addView(Button(this).apply {
-            text = getString(R.string.controls_edit_touch)
-            setOnClickListener { startActivity(Intent(this@ControlsActivity, ControlsEditorActivity::class.java)) }
-        }, wrap(top = dp(8)))
-        column.addView(Button(this).apply {
             text = getString(R.string.controls_reset_layout)
             setOnClickListener {
                 ControlsPrefs.resetLayout(this@ControlsActivity)
