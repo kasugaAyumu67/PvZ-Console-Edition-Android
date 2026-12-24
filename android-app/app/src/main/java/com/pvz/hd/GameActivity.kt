@@ -167,7 +167,7 @@ class GameActivity : SDLActivity() {
         pad.editable = true
         editPanel = EditorPanel(this, pad) { closeEditor() }.also {
             controls.addView(it, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         }
     }
 
