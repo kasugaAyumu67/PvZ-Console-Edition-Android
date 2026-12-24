@@ -8,12 +8,15 @@ import android.os.Looper
 import android.system.ErrnoException
 import android.system.Os
 import android.util.Log
+import android.content.Intent
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import org.libsdl.app.SDLActivity
 
 /**
@@ -66,11 +69,7 @@ class GameActivity : SDLActivity() {
         hideSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        // The controls the player chose in Controles del juego. Bluetooth only: no touch layer at all.
-        when (ControlsPrefs.mode(this)) {
-            ControlsPrefs.MODE_TOUCH -> addContentView(TouchOverlay(this), fullScreen())
-            ControlsPrefs.MODE_BUTTONS -> addContentView(GamepadOverlay(this, editable = false), fullScreen())
-        }
+        buildControls()
 
         if (perfOn) {
             perfLogger = PerfLogger(this, PerfLogger.newFile(this)).also { it.start() }
@@ -91,6 +90,9 @@ class GameActivity : SDLActivity() {
     override fun onResume() {
         Log.i(tag, "lifecycle: onResume")
         super.onResume()
+        // The editor may have changed the buttons, or the launcher the mode: show what is saved now.
+        val mode = ControlsPrefs.mode(this)
+        if (mode != shownMode) applyMode(mode) else (overlay as? GamepadOverlay)?.reload()
         // SDL may request its own orientation again when the window comes back; keep the game in landscape.
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         hideSystemBars()
@@ -123,6 +125,71 @@ class GameActivity : SDLActivity() {
     /** A Bluetooth button the player bound to another one reaches the game as that one (ControlsPrefs.translate). */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         super.dispatchKeyEvent(ControlsPrefs.translate(this, event))
+
+    // The controls layer: the overlay of the chosen mode, the status button (the tomb) and, in buttons mode, the gear
+    // that opens the editor. The tomb and the gear sit above the overlay, so they get the taps first.
+    private lateinit var controls: FrameLayout
+    private lateinit var statusButton: ImageView
+    private lateinit var gearButton: ImageView
+    private var overlay: View? = null
+    private var shownMode: String? = null
+
+    private fun buildControls() {
+        controls = FrameLayout(this)
+        addContentView(controls, fullScreen())
+        statusButton = ImageView(this).apply {
+            contentDescription = "Cambiar modo de control"
+            setOnClickListener { cycleMode() }
+            layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.START)
+                .apply { setMargins(dp(8), 0, 0, dp(8)) }
+        }
+        gearButton = ImageView(this).apply {
+            contentDescription = "Editar botones"
+            setImageResource(android.R.drawable.ic_menu_manage)
+            setOnClickListener { startActivity(Intent(this@GameActivity, ControlsEditorActivity::class.java)) }
+            layoutParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END)
+                .apply { setMargins(0, 0, dp(8), dp(8)) }
+        }
+        controls.addView(statusButton)
+        controls.addView(gearButton)
+        applyMode(ControlsPrefs.mode(this))
+    }
+
+    /** One tap on the tomb: touch with the finger, then the buttons, then Bluetooth, then back to the finger. */
+    private fun cycleMode() {
+        val next = when (ControlsPrefs.mode(this)) {
+            ControlsPrefs.MODE_TOUCH -> ControlsPrefs.MODE_BUTTONS
+            ControlsPrefs.MODE_BUTTONS -> ControlsPrefs.MODE_BLUETOOTH
+            else -> ControlsPrefs.MODE_TOUCH
+        }
+        ControlsPrefs.setMode(this, next)
+        applyMode(next)
+    }
+
+    /** Swaps the overlay for the mode, releasing whatever the old one still holds, and sets the tomb and the gear. */
+    private fun applyMode(mode: String) {
+        overlay?.let { old ->
+            (old as? TouchOverlay)?.releaseAll()
+            (old as? GamepadOverlay)?.releaseAll()
+            controls.removeView(old)
+        }
+        overlay = when (mode) {
+            ControlsPrefs.MODE_TOUCH -> TouchOverlay(this)
+            ControlsPrefs.MODE_BUTTONS -> GamepadOverlay(this, editable = false)
+            else -> null // Bluetooth: no touch layer at all
+        }?.also { controls.addView(it, 0, fullScreen()) }
+        shownMode = mode
+        statusButton.setImageResource(
+            when (mode) {
+                ControlsPrefs.MODE_TOUCH -> R.drawable.status_touch
+                ControlsPrefs.MODE_BUTTONS -> R.drawable.status_buttons
+                else -> R.drawable.status_bluetooth
+            }
+        )
+        gearButton.visibility = if (mode == ControlsPrefs.MODE_BUTTONS) View.VISIBLE else View.GONE
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun fullScreen() =
         FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)

@@ -47,6 +47,9 @@ class TouchOverlay(context: Context) : View(context) {
         return true
     }
 
+    /** Lets go of the mouse button, used when the player switches mode with a finger still down. */
+    fun releaseAll() = releaseMouse()
+
     private fun releaseMouse() {
         if (mousePointer != NO_POINTER) {
             NativeBridge.mouseButton(LEFT, false, mouseX, mouseY)

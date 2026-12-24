@@ -1,6 +1,8 @@
 package com.pvz.hd
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -48,6 +50,13 @@ class GamepadOverlay(context: Context, private val editable: Boolean) : View(con
     // Pointer id -> the control that finger holds.
     private val holders = HashMap<Int, PadControl>()
     private val area = RectF()
+    private val dst = RectF()
+    private val padPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    // The artwork of the player's design (LB, RB, A, B, X, Y and the cruceta). Decoded once, on the first draw.
+    private val pad: Map<String, Bitmap> by lazy {
+        PAD_IMAGES.mapNotNull { (key, res) -> BitmapFactory.decodeResource(resources, res)?.let { key to it } }.toMap()
+    }
 
     // What the pad is doing: XInput button bits, the cruceta's bits, and the stick (-1..1).
     private var buttons = 0
@@ -156,6 +165,9 @@ class GamepadOverlay(context: Context, private val editable: Boolean) : View(con
         send()
         invalidate()
     }
+
+    /** Lets go of every button and the cruceta, used when the player switches mode. */
+    fun releaseAll() = holders.keys.toList().forEach { release(it) }
 
     private fun release(id: Int) {
         val control = holders.remove(id) ?: return
@@ -268,6 +280,8 @@ class GamepadOverlay(context: Context, private val editable: Boolean) : View(con
 
     private fun drawButton(canvas: Canvas, control: PadControl, alpha: Float, cx: Float, cy: Float, r: Float) {
         val pressed = (buttons and PadAction.valueOf(control.name).xinput) != 0 || holders.containsValue(control)
+        // Artwork when there is one (START has none, so it keeps the drawn circle).
+        if (drawPad(canvas, control.name, if (pressed) 1f else alpha, cx, cy, r, if (pressed) 1.08f else 1f)) return
         val face = if (pressed) white else black
         face.alpha = alphaOf(alpha)
         canvas.drawCircle(cx, cy, r, face)
@@ -280,7 +294,23 @@ class GamepadOverlay(context: Context, private val editable: Boolean) : View(con
         canvas.drawText(control.label, cx, y, label)
     }
 
+    /** Draws one piece of the artwork, centred on (cx, cy) with its own proportions. False when there is none. */
+    private fun drawPad(canvas: Canvas, key: String, alpha: Float, cx: Float, cy: Float, r: Float, scale: Float = 1f): Boolean {
+        val bitmap = pad[key] ?: return false
+        val width = 2 * r * scale
+        val height = width * bitmap.height / bitmap.width
+        dst.set(cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2)
+        padPaint.alpha = alphaOf(alpha)
+        canvas.drawBitmap(bitmap, null, dst, padPaint)
+        return true
+    }
+
     private fun drawMove(canvas: Canvas, alpha: Float, cx: Float, cy: Float, r: Float) {
+        if (!useStick && drawPad(canvas, "DPAD", alpha, cx, cy, r)) {
+            // The pressed directions are drawn over the base.
+            for ((bit, key) in PAD_DIRECTIONS) if ((dpad and bit) != 0) drawPad(canvas, key, 1f, cx, cy, r)
+            return
+        }
         black.alpha = alphaOf(alpha)
         canvas.drawCircle(cx, cy, r, black)
         rim.alpha = alphaOf(alpha)
@@ -331,5 +361,15 @@ class GamepadOverlay(context: Context, private val editable: Boolean) : View(con
         const val DPAD_LEFT = 0x0004
         const val DPAD_RIGHT = 0x0008
         val ARROWS = listOf(DPAD_UP to -90.0, DPAD_RIGHT to 0.0, DPAD_DOWN to 90.0, DPAD_LEFT to 180.0)
+
+        val PAD_IMAGES = listOf(
+            "A" to R.drawable.pad_a, "B" to R.drawable.pad_b, "X" to R.drawable.pad_x, "Y" to R.drawable.pad_y,
+            "LB" to R.drawable.pad_lb, "RB" to R.drawable.pad_rb, "DPAD" to R.drawable.pad_dpad,
+            "DPAD_UP" to R.drawable.pad_dpad_up, "DPAD_DOWN" to R.drawable.pad_dpad_down,
+            "DPAD_LEFT" to R.drawable.pad_dpad_left, "DPAD_RIGHT" to R.drawable.pad_dpad_right,
+        )
+        val PAD_DIRECTIONS = listOf(
+            DPAD_UP to "DPAD_UP", DPAD_DOWN to "DPAD_DOWN", DPAD_LEFT to "DPAD_LEFT", DPAD_RIGHT to "DPAD_RIGHT",
+        )
     }
 }
