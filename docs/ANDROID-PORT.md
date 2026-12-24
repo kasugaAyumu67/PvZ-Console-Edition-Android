@@ -728,3 +728,26 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 - **No aplican al port Android:** P1 #1, #5, #6, #7 (red y multijugador nativo).
 - **Entrada:** el modo de control se lee una vez al abrir `GameActivity` (`ControlsPrefs.mode`), así que no se puede
   cambiar durante la partida. Para "cualquier esquema en cualquier momento" hace falta un cambio de overlay en vivo.
+
+### Sesión 18: tumba de estado y engranaje (menú simple, sin compilar)
+
+- **Tumba** (esquina inferior izquierda): un toque cambia el modo en vivo, en este orden: dedo → botones táctiles →
+  Bluetooth → dedo. Usa `status_touch`, `status_buttons` y `status_bluetooth` (las capturas de `PvZ touch`, reducidas a
+  192 px). Al cambiar, el overlay anterior suelta lo que tuviera pulsado (`releaseAll`).
+- **Engranaje** (esquina inferior derecha): solo en modo de botones táctiles. Abre el editor que ya existía
+  (`ControlsEditorActivity`: tamaño y opacidad por botón, arrastrar para mover). Al volver se recargan las posiciones
+  (`GamepadOverlay.reload`).
+- **Pendiente:** el editor se dibujará con el arte, textos y efectos del juego del jugador (decisión del usuario, por
+  ahora menú simple). Ningún overlay ni el editor usa todavía texturas del paquete.
+- **Pendiente de la auditoría:** el modo de ratón y el de mando no comparten todavía el dueño de la selección (P1 #9).
+
+### Sesión 19: overlay de botones con el arte del diseño (sin compilar)
+
+- `GamepadOverlay` dibuja A, B, X, Y, LB, RB y la cruceta con las imágenes de `PvZ touch` (`pad_*` en
+  `res/drawable-nodpi`, reducidas a 192 px). La cruceta usa la base y, encima, la dirección presionada. Cada imagen
+  conserva sus proporciones. Un botón presionado se dibuja un 8 % más grande y a opacidad plena.
+- START no tiene imagen en el diseño: sigue como círculo.
+- El editor (engranaje) usa el mismo overlay, así que también muestra el arte. Sus textos y efectos del juego siguen
+  pendientes, como se acordó.
+- **Por verificar en el teléfono:** la base de la cruceta (114 px) y las direcciones presionadas (189 px) no tienen
+  el mismo recorte; si no encajan, hay que recortarlas a la misma caja.
