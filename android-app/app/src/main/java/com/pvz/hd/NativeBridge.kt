@@ -21,6 +21,14 @@ object NativeBridge {
         if (loaded) setGameSpeedNative(level)
     }
 
+    /** Frames the game has presented since it started. Read once a second for the FPS counter. */
+    fun frameCount(): Long = if (loaded) runCatching { frameCountNative() }.getOrDefault(0L) else 0L
+
+    /** Caps the frame rate from the app (0 = no cap, the options limit applies). */
+    fun setFrameCap(fps: Int) {
+        if (loaded) runCatching { setFrameCapNative(fps) }
+    }
+
     /** True while a level is on screen; menus answer false. */
     fun isPlaying(): Boolean = loaded && isPlayingNative()
 
@@ -49,6 +57,8 @@ object NativeBridge {
     }
 
     @JvmStatic private external fun setGameSpeedNative(level: Int)
+    @JvmStatic private external fun frameCountNative(): Long
+    @JvmStatic private external fun setFrameCapNative(fps: Int)
     @JvmStatic private external fun isPlayingNative(): Boolean
     @JvmStatic private external fun mouseMoveNative(x: Float, y: Float)
     @JvmStatic private external fun mouseButtonNative(button: Int, down: Boolean, x: Float, y: Float)

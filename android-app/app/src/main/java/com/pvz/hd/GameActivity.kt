@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.system.ErrnoException
 import android.system.Os
+import android.os.PowerManager
 import android.util.Log
 import android.content.Intent
 import android.view.Gravity
@@ -17,6 +18,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import org.libsdl.app.SDLActivity
 
 /**
@@ -115,6 +117,10 @@ class GameActivity : SDLActivity() {
     }
 
     override fun onDestroy() {
+        thermalListener?.let { listener ->
+            runCatching { getSystemService(PowerManager::class.java)?.removeThermalStatusListener(listener) }
+        }
+        runCatching { NativeBridge.setFrameCap(0) }
         Log.i(tag, "lifecycle: onDestroy finishing=$isFinishing")
         main.removeCallbacks(hideBars)
         perfLogger?.stop()
@@ -167,6 +173,18 @@ class GameActivity : SDLActivity() {
         controls.addView(speedButton)
         applyMode(ControlsPrefs.mode(this))
         controls.postDelayed(speedWatch, 250)
+        fpsLabel = TextView(this).apply {
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0x88000000.toInt())
+            textSize = 12f
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
+                .apply { setMargins(dp(8), dp(8), 0, 0) }
+        }
+        controls.addView(fpsLabel)
+        controls.postDelayed(fpsWatch, 1000)
+        watchHeat()
     }
 
     // The speed of the level, as in PvZ Replanted: each tap goes to the next speed (1.0x, 1.5x, 2.0x, 2.5x, 1.0x).
@@ -183,6 +201,41 @@ class GameActivity : SDLActivity() {
     }
 
     private var speedWasPlaying = false
+
+    // The FPS counter: the presents of the game, read once a second. Shown only while a level is on screen.
+    private lateinit var fpsLabel: TextView
+    private var lastFrames = 0L
+    private var lastFpsMs = 0L
+    private var capped = false
+
+    private val fpsWatch = object : Runnable {
+        override fun run() {
+            val now = System.currentTimeMillis()
+            val frames = runCatching { NativeBridge.frameCount() }.getOrDefault(0L)
+            val playing = runCatching { NativeBridge.isPlaying() }.getOrDefault(false)
+            if (lastFpsMs != 0L && now > lastFpsMs) {
+                val fps = (frames - lastFrames) * 1000.0 / (now - lastFpsMs)
+                fpsLabel.text = "${Math.round(fps)} FPS" + if (capped) " · calor" else ""
+            }
+            lastFrames = frames
+            lastFpsMs = now
+            fpsLabel.visibility = if (playing && editPanel == null) View.VISIBLE else View.GONE
+            if (controls.isAttachedToWindow) controls.postDelayed(this, 1000)
+        }
+    }
+
+    // Heat: from "moderate" on the game is capped at 30 FPS, which does the same work at half the heat.
+    private var thermalListener: PowerManager.OnThermalStatusChangedListener? = null
+
+    private fun watchHeat() {
+        val power = getSystemService(PowerManager::class.java) ?: return
+        val listener = PowerManager.OnThermalStatusChangedListener { status ->
+            capped = status >= PowerManager.THERMAL_STATUS_MODERATE
+            runCatching { NativeBridge.setFrameCap(if (capped) 30 else 0) }
+        }
+        thermalListener = listener
+        power.addThermalStatusListener(mainExecutor, listener)
+    }
 
     private val speedWatch = object : Runnable {
         override fun run() {
