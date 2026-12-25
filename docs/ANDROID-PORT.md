@@ -819,3 +819,14 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 - Solo aparece en partida (`NativeBridge.isPlaying`). Si no aparece, el log de `GameActivity` tendrá la línea
   `speed: level on screen = ...` en cada cambio de estado: si nunca pasa a `true`, el hook de `Board::Update` no se está
   ejecutando en este build.
+
+### Sesión 28: contador de FPS y límite por calor (sin compilar)
+
+- **Contador de FPS** (arriba a la izquierda, solo en partida): cuadros presentados por el juego, leídos cada segundo.
+  El contador lo cuenta `FrameClock::Wait` en `src/startup_video.cpp` (`pvz::g_pace_frames`), y Kotlin lo lee con
+  `NativeBridge.frameCount()`.
+- **Límite por calor** (`GameActivity.watchHeat`): desde calor moderado (`THERMAL_STATUS_MODERATE`) el juego baja a
+  30 FPS mediante `pvz::g_pace_cap` (`NativeBridge.setFrameCap`). El límite solo baja: nunca sube por encima de
+  `pvz_frame_limit`. Al cerrar la actividad se quita el listener y el tope vuelve a 0. El contador muestra "· calor"
+  mientras el tope está activo.
+- **Pendiente**: el registro de rendimiento todavía no guarda el FPS; solo el contador en pantalla.
