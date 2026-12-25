@@ -19,6 +19,15 @@
 REX_EXTERN(__imp__sub_822DB228); // WMV player creation
 REX_EXTERN(__imp__sub_822DAC58); // WMV render/status
 REX_EXTERN(__imp__sub_822B2138); // D3DDevice swap, the sole VdSwap caller
+// Frame counter and an optional cap from the app (the FPS counter and the heat limit in GameActivity). The cap only
+// lowers the limit of pvz_frame_limit; 0 means no cap.
+namespace pvz {
+std::atomic<uint64_t> g_pace_frames{0};
+std::atomic<int32_t> g_pace_cap{0};
+uint64_t PaceFrameCount() { return g_pace_frames.load(std::memory_order_relaxed); }
+void SetPaceCap(int32_t fps) { g_pace_cap.store(fps); }
+}
+
 namespace {
 std::atomic_bool skip_requested{false}, intro_active{false};
 struct FrameClock {
@@ -31,7 +40,10 @@ struct FrameClock {
   ~FrameClock() { if (timer) CloseHandle(timer); }
 #endif
   void Wait() {
-    const auto interval = std::chrono::nanoseconds(1000000000 / rex::cvar::Query<int32_t>("pvz_frame_limit"));
+    int32_t limit = rex::cvar::Query<int32_t>("pvz_frame_limit");
+    const int32_t cap = pvz::g_pace_cap.load();
+    if (cap > 0 && cap < limit) limit = cap;
+    const auto interval = std::chrono::nanoseconds(1000000000 / limit);
     auto now = Clock::now();
     // With VSync the display refresh is the clock; the timer is the fallback.
     if (pvz::WaitForDisplayRefresh()) next = Clock::now();
@@ -47,6 +59,7 @@ struct FrameClock {
     }
     next += interval;
     ++frames;
+    pvz::g_pace_frames.fetch_add(1, std::memory_order_relaxed);
     // A stalled game thread shows up as one long present interval; name it
     // in the log so freezes can be matched with what the game was doing.
     const auto presented = Clock::now();
