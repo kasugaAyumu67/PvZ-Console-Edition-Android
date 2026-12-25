@@ -830,3 +830,11 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
   `pvz_frame_limit`. Al cerrar la actividad se quita el listener y el tope vuelve a 0. El contador muestra "· calor"
   mientras el tope está activo.
 - **Pendiente**: el registro de rendimiento todavía no guarda el FPS; solo el contador en pantalla.
+
+### Sesión 29: contador de FPS como opción del launcher
+
+- El contador de FPS ya no depende de la partida: aparece en cualquier pantalla del juego si la opción "Contador de
+  FPS" está en Sí (Opciones → Rendimiento). La opción no se pasa al juego nativo (`GameOptions.arguments` la excluye).
+- El botón de velocidad sigue esperando a que el nivel esté en pantalla (`NativeBridge.isPlaying`). Si no aparece, el
+  logcat tendrá `GameActivity: speed: level on screen = ...` en cada cambio de estado: si nunca pasa a `true`, el hook
+  de `Board::Update` no se ejecuta en este build.
