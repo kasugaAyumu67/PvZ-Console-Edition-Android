@@ -177,8 +177,12 @@ class PerfLogger(private val context: Context, private val file: File) {
          */
         fun exportLogs(context: Context): Int {
             val folder = File(PvZPaths.appRoot(context), "logs")
-            val files: List<File> = folder.listFiles { f -> f.isFile && (f.name.endsWith(".log") || f.name.endsWith(".txt")) }
-                .orEmpty().sortedByDescending { it.lastModified() }.take(EXPORT_MAX)
+            // Plain listFiles() and filters on the list: a lambda passed to listFiles did not resolve in the CI build.
+            val listed: Array<File> = folder.listFiles() ?: emptyArray()
+            val files: List<File> = listed
+                .filter { it.isFile && (it.name.endsWith(".log") || it.name.endsWith(".txt")) }
+                .sortedByDescending { it.lastModified() }
+                .take(EXPORT_MAX)
             var copied = 0
             for (file in files) {
                 if (copyToDownloads(context, file, file.name)) copied++
