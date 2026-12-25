@@ -804,3 +804,10 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
   `kBoard`, igual que el código del ratón.
 - A 1.0x sigue actualizándose la marca de partida, para que el botón de velocidad aparezca.
 - Si el crash sigue, el siguiente paso es quitar el hook (sesión 21 sin speed_up) y comparar.
+
+### Sesión 26: el juego no abre al tocar Jugar (sin verificar)
+
+- Jugar abre `GameActivity` directamente. Si el crash ocurre al abrirla, la causa más probable es el reloj del botón
+  de velocidad: llama cada 250 ms a `NativeBridge.isPlaying()`, y si la función JNI no está en el `.so` instalado,
+  Java lanza `UnsatisfiedLinkError`. Ahora esas llamadas van en `runCatching`, así que un fallo ahí no tumba el juego.
+- Si el crash sigue, hace falta el logcat (`AndroidRuntime`, `FATAL EXCEPTION`).

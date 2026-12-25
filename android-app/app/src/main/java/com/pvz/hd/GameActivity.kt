@@ -174,18 +174,19 @@ class GameActivity : SDLActivity() {
 
     private fun cycleSpeed() {
         speedLevel = (speedLevel + 1) % speedIcons.size
-        NativeBridge.setGameSpeed(speedLevel)
+        // A missing native symbol must never take the game down: the speed is then simply not applied.
+        runCatching { NativeBridge.setGameSpeed(speedLevel) }
         speedButton.setImageResource(speedIcons[speedLevel])
     }
 
     private val speedWatch = object : Runnable {
         override fun run() {
-            val playing = NativeBridge.isPlaying()
+            val playing = runCatching { NativeBridge.isPlaying() }.getOrDefault(false)
             speedButton.visibility = if (playing && editPanel == null) View.VISIBLE else View.GONE
             // Leaving the level (a menu, the map, the results) puts the speed back to 1.0x.
             if (!playing && speedLevel != 0) {
                 speedLevel = 0
-                NativeBridge.setGameSpeed(0)
+                runCatching { NativeBridge.setGameSpeed(0) }
                 speedButton.setImageResource(speedIcons[0])
             }
             if (controls.isAttachedToWindow) controls.postDelayed(this, 250)
