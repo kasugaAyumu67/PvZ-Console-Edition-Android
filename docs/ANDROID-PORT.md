@@ -811,3 +811,11 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
   de velocidad: llama cada 250 ms a `NativeBridge.isPlaying()`, y si la función JNI no está en el `.so` instalado,
   Java lanza `UnsatisfiedLinkError`. Ahora esas llamadas van en `runCatching`, así que un fallo ahí no tumba el juego.
 - Si el crash sigue, hace falta el logcat (`AndroidRuntime`, `FATAL EXCEPTION`).
+
+### Sesión 27: botón de velocidad arriba a la derecha
+
+- Posición y tamaño según la captura del usuario, como fracciones de la pantalla: 5.5 % de la altura de lado, 3.3 % del
+  borde derecho, 7.4 % del borde superior.
+- Solo aparece en partida (`NativeBridge.isPlaying`). Si no aparece, el log de `GameActivity` tendrá la línea
+  `speed: level on screen = ...` en cada cambio de estado: si nunca pasa a `true`, el hook de `Board::Update` no se está
+  ejecutando en este build.
