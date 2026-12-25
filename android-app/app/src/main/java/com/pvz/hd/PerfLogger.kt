@@ -1,6 +1,7 @@
 package com.pvz.hd
 
 import android.content.ContentValues
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -74,13 +75,20 @@ class PerfLogger(private val context: Context, private val file: File) {
         thread.quitSafely()
     }
 
+    // The phone's class, so a log from a low-end phone can be compared with a high-end one.
+    private fun totalRamMb(): Long {
+        val info = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(info)
+        return info.totalMem / (1024 * 1024)
+    }
+
     private fun writeHeader() {
         file.parentFile?.mkdirs()
         file.writeText(buildString {
             appendLine("# PvZ Android: registro de rendimiento (una línea por segundo)")
             appendLine("# fecha=${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(startedAt))}")
             appendLine("# dispositivo=${Build.MANUFACTURER} ${Build.MODEL} hardware=${Build.HARDWARE} android=${Build.VERSION.RELEASE}")
-            appendLine("# nucleos=$cores")
+            appendLine("# nucleos=$cores ram_total_mb=${totalRamMb()}")
             appendLine("# limite_fps=${FrameLimit.effective(context)} (pvz_frame_limit, vsync ${if (GameOptions.vsyncOn(context)) "on = refresco de la pantalla" else "off"}); audio: lineas \"PvZ audio 1 s\" en los logs del juego")
             appendLine("# cpu = % de un núcleo del proceso; top = hilos con más CPU en ese segundo (nombre y %)")
             appendLine("# therm = estado térmico (0 normal, 1 luz, 2 moderado, 3 severo, 4 crítico, 5 emergencia, 6 apagado)")

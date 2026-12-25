@@ -789,3 +789,10 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 
 - El CI compila `libmain.so` con `native-android/CMakeLists.txt`, no con el de la raíz. Faltaba `src/speed_up.cpp` ahí,
   y el enlace fallaba con `undefined symbol pvz::speed::SetLevel` / `IsPlaying`. Añadido.
+
+### Sesión 24: datos para gama baja
+
+- Los valores por defecto ya son los más ligeros: 60 FPS (`FrameLimit`), vsync apagado, render 1x. No se cambian.
+- El encabezado del registro de rendimiento ahora incluye `ram_total_mb`, para comparar un log de gama baja con uno
+  de gama alta. Sin dispositivo de gama baja no se puede medir el rendimiento allí; hay que pedir un registro a alguien
+  con un teléfono modesto.
