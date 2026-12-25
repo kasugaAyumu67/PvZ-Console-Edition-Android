@@ -838,3 +838,34 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 - El botón de velocidad sigue esperando a que el nivel esté en pantalla (`NativeBridge.isPlaying`). Si no aparece, el
   logcat tendrá `GameActivity: speed: level on screen = ...` en cada cambio de estado: si nunca pasa a `true`, el hook
   de `Board::Update` no se ejecuta en este build.
+
+### Sesión 30: el motivo de la velocidad queda en rayman.log
+
+- `src/speed_up.cpp` escribe en `rayman.log` una línea `PvZ speed: <motivo> (call N, board, vtable, app, scene, paused, level)`
+  cada vez que cambia el motivo, y `PvZ speed: level set to N` cuando el botón cambia la velocidad.
+- Motivos: `no board`, `not a Board (vtable check failed)`, `not in a level`, `paused`, `speed 1.0x`, `active`.
+- Si en `rayman.log` no aparece ninguna línea `PvZ speed:` al entrar a un nivel, el hook de `Board::Update` no se
+  ejecuta en este build.
+
+### Sesión 31: las funciones JNI nuevas estaban fuera de extern "C"
+
+- El rayman.log (sesión 30) muestra que el hook funciona: `PvZ speed: ... scene=3` durante la partida, y `scene=2` en
+  menús. La detección de nivel es correcta.
+- El fallo estaba en `native-android/android_input_pvz.cpp`: las funciones JNI añadidas en las sesiones 22, 28 y 29
+  quedaron después del cierre de `extern "C"`. Java no las encontraba, `NativeBridge` devolvía `false` sin error y por
+  eso el botón de velocidad no aparecía y el contador de FPS marcaba 0. Ahora están dentro de `extern "C"`.
+- El mismo log tiene `Guest access violation` a las 11:12:43 y `frame hitch` de 116 ms justo antes del final del log:
+  pendiente de revisar.
+
+### Sesión 32: fallos de las llamadas nativas visibles en logcat
+
+- `NativeBridge` ya no oculta los fallos: la primera vez que falla una llamada (`isPlaying`, `frameCount`, etc.) escribe
+  `native call <nombre> failed` con la excepción en logcat, filtro `PvZ`.
+- El botón de velocidad depende de `isPlaying`. Con el hook confirmado en rayman.log, si el botón sigue oculto, el logcat
+  dirá si la llamada falla (y por qué) o si devuelve `false`.
+
+### Sesión 33: enlace de PaceFrameCount y SetPaceCap
+
+- El CI (logs de la sesión 32) fallaba al enlazar `libmain.so`: `undefined symbol: PaceFrameCount` y `SetPaceCap`.
+- Causa: las declaraciones `namespace pvz { ... }` estaban dentro del bloque `extern "C"`, así que se enlazaban como C
+  (sin mangling), mientras que las definiciones de `startup_video.cpp` son C++. Las declaraciones se movieron fuera.
