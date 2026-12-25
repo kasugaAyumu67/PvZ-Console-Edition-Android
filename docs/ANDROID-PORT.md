@@ -751,3 +751,39 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
   pendientes, como se acordó.
 - **Por verificar en el teléfono:** la base de la cruceta (114 px) y las direcciones presionadas (189 px) no tienen
   el mismo recorte; si no encajan, hay que recortarlas a la misma caja.
+<<<<<<< Updated upstream
+=======
+
+### Sesión 20: layout del diseño y editor dentro del juego (sin compilar)
+
+- **Layout:** medido sobre el diseño original (2772×1280). Centros como fracción de la pantalla y diámetro como fracción
+  de la altura: LB (0.056, 0.441) 0.145; RB (0.946, 0.441) 0.145; cruceta (0.107, 0.781) 0.276; X (0.861, 0.702)
+  0.148; Y (0.945, 0.702) 0.145; B (0.817, 0.842) 0.151; A (0.902, 0.844) 0.152. START no está en el diseño: 0.11.
+  El tamaño ya no va en dp: escala con la pantalla, como el diseño.
+- **Editor:** no abre otra pantalla. El engranaje activa `GamepadOverlay.editable` y muestra `EditorPanel` sobre la
+  misma pantalla (como el port de Earthworm Jim). Se cierra con "Listo" o con el engranaje. Cambiar de modo también
+  lo cierra.
+- Eliminados: `ControlsEditorActivity` (y su entrada en el manifest) y el botón "Editar botones" del menú de controles.
+- **Por verificar en el teléfono:** que las proporciones coincidan con el diseño en pantallas con otra relación de
+  aspecto (el diseño es 2.17:1, un Poco suele ser ~2.2:1).
+
+### Sesión 21: panel del editor arriba
+
+- El panel del editor (`EditorPanel`) se muestra arriba en vez de abajo, para no tapar los botones del diseño
+  (`GameActivity.toggleEditor`, `Gravity.TOP`).
+- **Pendiente:** el error de texturas al jugar con mando o touch no se identifica en las capturas. Hace falta el texto
+  exacto del error o el log de la sesión.
+
+### Sesión 22: velocidad de nivel (sin compilar)
+
+- **Hook** `src/speed_up.cpp`: engancha `Board::Update` (xbox 8213E3B0, confianza alta por vtable). Tras el tick
+  normal, ejecuta tics extra con el mismo tablero: 1.5x = 0.5 extra por cuadro, 2.0x = 1, 2.5x = 1.5 (la fracción se
+  acumula). Solo en nivel (escena 3 = jugando), con el tablero sin pausar y con velocidad > 1.0x.
+- **Botón**: `GameActivity.speedButton`, arriba del engranaje, con los iconos de `velocidad.zip`. Cada toque avanza
+  1.0x → 1.5x → 2.0x → 2.5x → 1.0x. Aparece solo en partida y no con el editor abierto. Al salir del nivel vuelve a
+  1.0x.
+- **Puente**: `NativeBridge.setGameSpeed` / `isPlaying` ↔ `native-android/android_input_pvz.cpp`.
+- **Pendiente**: el tic extra repite `Board::Update` completo; el repo de Android TV solo repite partes del tablero
+  (`SpeedUpUpdate`). Si algo (música, eventos de entrada) va rápido de más, hay que filtrar esas partes.
+- **Por verificar**: que `sub_8213E3B0` sea Board::Update en el build de Android y que se llame una vez por cuadro.
+>>>>>>> Stashed changes

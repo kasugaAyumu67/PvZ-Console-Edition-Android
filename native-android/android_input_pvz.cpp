@@ -126,3 +126,17 @@ JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_padAxisNative(JNIEnv*, jclas
 }  // extern "C"
 
 #endif  // __ANDROID__
+
+// Speed-up (src/speed_up.cpp): the speed button in the game screen sets the level and asks whether a level is shown.
+namespace pvz::speed {
+void SetLevel(int level);
+bool IsPlaying();
+}  // namespace pvz::speed
+
+JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_setGameSpeedNative(JNIEnv*, jclass, jint level) {
+  pvz::speed::SetLevel(level);
+}
+
+JNIEXPORT jboolean JNICALL Java_com_pvz_hd_NativeBridge_isPlayingNative(JNIEnv*, jclass) {
+  return pvz::speed::IsPlaying() ? JNI_TRUE : JNI_FALSE;
+}

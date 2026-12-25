@@ -41,6 +41,7 @@ set(PVZ_SOURCES
     src/camera_compat.cpp
     src/mouse_bridge.cpp
     src/challenge_mouse.cpp
+    src/speed_up.cpp
     src/bonus_games.cpp
     src/service_mouse.cpp
     src/frame_capture.cpp

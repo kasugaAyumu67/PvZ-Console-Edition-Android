@@ -16,6 +16,14 @@ object NativeBridge {
     }
 
     /** The pointer is at (x, y) in window pixels. */
+    /** 0 = 1.0x, 1 = 1.5x, 2 = 2.0x, 3 = 2.5x. Only the board runs faster. */
+    fun setGameSpeed(level: Int) {
+        if (loaded) setGameSpeedNative(level)
+    }
+
+    /** True while a level is on screen; menus answer false. */
+    fun isPlaying(): Boolean = loaded && isPlayingNative()
+
     fun mouseMove(x: Float, y: Float) {
         if (loaded) mouseMoveNative(x, y)
     }
@@ -40,6 +48,8 @@ object NativeBridge {
         if (loaded) padAxisNative(x, y)
     }
 
+    @JvmStatic private external fun setGameSpeedNative(level: Int)
+    @JvmStatic private external fun isPlayingNative(): Boolean
     @JvmStatic private external fun mouseMoveNative(x: Float, y: Float)
     @JvmStatic private external fun mouseButtonNative(button: Int, down: Boolean, x: Float, y: Float)
     @JvmStatic private external fun keyNative(scancode: Int, down: Boolean)

@@ -152,7 +152,48 @@ class GameActivity : SDLActivity() {
         }
         controls.addView(statusButton)
         controls.addView(gearButton)
+<<<<<<< Updated upstream
         applyMode(ControlsPrefs.mode(this))
+=======
+        speedButton = ImageView(this).apply {
+            contentDescription = "Velocidad"
+            visibility = View.GONE
+            setImageResource(speedIcons[0])
+            setOnClickListener { cycleSpeed() }
+            // Above the gear, so the two never overlap.
+            layoutParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END)
+                .apply { setMargins(0, 0, dp(8), dp(60)) }
+        }
+        controls.addView(speedButton)
+        applyMode(ControlsPrefs.mode(this))
+        controls.postDelayed(speedWatch, 250)
+    }
+
+    // The speed of the level, as in PvZ Replanted: each tap goes to the next speed (1.0x, 1.5x, 2.0x, 2.5x, 1.0x).
+    // The button shows only while a level is on screen, and not while the editor is open.
+    private lateinit var speedButton: ImageView
+    private var speedLevel = 0
+    private val speedIcons = intArrayOf(R.drawable.speed_10, R.drawable.speed_15, R.drawable.speed_20, R.drawable.speed_25)
+
+    private fun cycleSpeed() {
+        speedLevel = (speedLevel + 1) % speedIcons.size
+        NativeBridge.setGameSpeed(speedLevel)
+        speedButton.setImageResource(speedIcons[speedLevel])
+    }
+
+    private val speedWatch = object : Runnable {
+        override fun run() {
+            val playing = NativeBridge.isPlaying()
+            speedButton.visibility = if (playing && editPanel == null) View.VISIBLE else View.GONE
+            // Leaving the level (a menu, the map, the results) puts the speed back to 1.0x.
+            if (!playing && speedLevel != 0) {
+                speedLevel = 0
+                NativeBridge.setGameSpeed(0)
+                speedButton.setImageResource(speedIcons[0])
+            }
+            if (controls.isAttachedToWindow) controls.postDelayed(this, 250)
+        }
+>>>>>>> Stashed changes
     }
 
     // The editor of the buttons: the gear opens it on this same screen, and it closes with "Listo" or the gear again.
