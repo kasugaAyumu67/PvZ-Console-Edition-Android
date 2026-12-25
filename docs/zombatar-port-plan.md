@@ -6,6 +6,17 @@ Estado: **sin compilar**. Los archivos de `src/zombatar_portable/` son copias si
 - `src/SexyAppFramework/` copiado completo (145 archivos) desde PvZ-Portable, sin modificar.
 - Fuera de la compilación: necesita SDL3, SDL3_mixer, OpenGL y sus propios módulos de paquetes.
 
+## Decisiones de la fase 2
+- **Gráficos:** renderizado por software (`SWTri` y `MemoryImage`). La pantalla del Zombatar se muestra en Android
+  con un `Bitmap`. No se usa OpenGL ni Vulkan del juego.
+- **JPG:** `stb_image` en lugar de libjpeg.
+- **Sonido:** `NullSoundManager` por ahora (`PVZ_NULL_AUDIO`). Más adelante se puede conectar al audio del port.
+
+## Estado de compilación del framework (host, con `-DPVZ_NULL_AUDIO`)
+- 49 de 56 `.cpp` compilan en sintaxis.
+- Los 7 que fallan no entran en el build de Android: `platform/emscripten`, `platform/switch` y las clases de
+  SDL_mixer y libopenmpt (`sound/SDLSoundInstance`, `SDLSoundManager`, `SDLMusicInterface`, `OpenMptMusic`).
+
 ## Punto legal pendiente
 La PopCap Games Framework License 1.1 tiene una cláusula de reconocimiento en la documentación. La FSF considera
 que las licencias tipo BSD con cláusula de publicidad no son compatibles con GPL-3. Antes de distribuir la app con

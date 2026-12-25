@@ -28,6 +28,9 @@
 #include "FileSystem.h"
 #include "ImageLib.h"
 #include "png.h"
+#include "stb_image.h"
+#include <cstdio>
+#include <vector>
 #include <math.h>
 #include <array>
 #include <cctype>
@@ -35,11 +38,6 @@
 #include <string_view>
 #include "paklib/PakInterface.h"
 
-extern "C"
-{
-#include "jpeglib.h"
-#include "jerror.h"
-}
 
 using namespace ImageLib;
 using namespace std::string_view_literals;
@@ -688,425 +686,55 @@ constexpr const int NullCode = -1;
 	return nullptr;
 }
 
-typedef struct my_error_mgr * my_error_ptr;
-
-struct my_error_mgr
+// JPEG decoding uses stb_image (public domain, imagelib/stb_image.h). Writing JPEG is not supported any more: the game
+// never writes JPEG files.
+bool ImageLib::WriteJPEGImage(const std::string&, Image*)
 {
-  struct jpeg_error_mgr pub;	/* "public" fields */
-
-  jmp_buf setjmp_buffer;	/* for return to caller */
-};
-
-METHODDEF(void)
-my_error_exit (j_common_ptr cinfo)
-{
-  /* cinfo->err really points to a my_error_mgr struct, so coerce pointer */
-  my_error_ptr myerr = (my_error_ptr) cinfo->err;
-
-  /* Always display the message. */
-  /* We could postpone this until after returning, if we chose. */
-  (*cinfo->err->output_message) (cinfo);
-
-  /* Return control to the setjmp point */
-  longjmp(myerr->setjmp_buffer, 1);
-
+	return false;
 }
-
-bool ImageLib::WriteJPEGImage(const std::string& theFileName, Image* theImage)
-{
-	FILE *fp;
-
-	if ((fp = Sexy::OpenDiskFile(Sexy::PathFromU8(theFileName), "wb")) == nullptr)
-		return false;
-
-	struct jpeg_compress_struct cinfo{};
-	struct my_error_mgr jerr;
-
-	cinfo.err = jpeg_std_error(&jerr.pub);
-	jerr.pub.error_exit = my_error_exit;
-
-	// must be volatile: assigned after setjmp, read in the error path after longjmp
-	uint8_t* volatile aTempBuffer = nullptr;
-
-	if (setjmp(jerr.setjmp_buffer))
-	{
-		/* If we get here, the JPEG code has signaled an error.
-		 * We need to clean up the JPEG object, close the input file, and return.
-		 */
-		jpeg_destroy_compress(&cinfo);
-		delete[] (uint8_t*)aTempBuffer;
-		fclose(fp);
-		return false;
-	}
-
-	jpeg_create_compress(&cinfo);
-
-	cinfo.image_width = theImage->mWidth;
-	cinfo.image_height = theImage->mHeight;
-	cinfo.input_components = 3;
-	cinfo.in_color_space = JCS_RGB;
-	cinfo.optimize_coding = TRUE;
-	jpeg_set_defaults(&cinfo);
-	jpeg_set_quality(&cinfo, 80, TRUE);
-
-	jpeg_stdio_dest(&cinfo, fp);
-
-	jpeg_start_compress(&cinfo, TRUE);
-
-	int row_stride = theImage->GetWidth() * 3;
-
-	aTempBuffer = new uint8_t[row_stride];
-
-	uint32_t* aSrcPtr = theImage->mBits.get();
-
-	for (int aRow = 0; aRow < theImage->mHeight; aRow++)
-	{
-		uint8_t* aDest = aTempBuffer;
-
-		for (int aCol = 0; aCol < theImage->mWidth; aCol++)
-		{
-			uint32_t src = *(aSrcPtr++);
-
-			*aDest++ = (src >> 16) & 0xFF;
-			*aDest++ = (src >>  8) & 0xFF;
-			*aDest++ = (src      ) & 0xFF;
-		}
-
-		uint8_t* aRowBuffer = aTempBuffer;
-		jpeg_write_scanlines(&cinfo, &aRowBuffer, 1);
-	}
-
-	delete [] aTempBuffer;
-	aTempBuffer = nullptr; // jpeg_finish_compress may still longjmp; avoid double delete in the error path
-
-	jpeg_finish_compress(&cinfo);
-	jpeg_destroy_compress(&cinfo);
-
-	fclose(fp);
-
-	return true;
-}
-
-bool ImageLib::WritePNGImage(const std::string& theFileName, Image* theImage)
-{
-	png_structp png_ptr;
-	png_infop info_ptr;
-
-	FILE *fp;
-
-	if ((fp = Sexy::OpenDiskFile(Sexy::PathFromU8(theFileName), "wb")) == nullptr)
-		return false;
-
-	png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING,
-	  nullptr, nullptr, nullptr);
-
-	if (png_ptr == nullptr)
-	{
-		fclose(fp);
-		return false;
-	}
-
-	// Allocate/initialize the memory for image information.  REQUIRED.
-	info_ptr = png_create_info_struct(png_ptr);
-	if (info_ptr == nullptr)
-	{
-		fclose(fp);
-		png_destroy_write_struct(&png_ptr, (png_infopp)nullptr);
-		return false;
-	}
-
-   // Set error handling if you are using the setjmp/longjmp method (this is
-   // the normal method of doing things with libpng).  REQUIRED unless you
-   // set up your own error handlers in the png_create_write_struct() earlier.
-
-	if (setjmp(png_jmpbuf(png_ptr)))
-	{
-		// Free all of the memory associated with the png_ptr and info_ptr
-		png_destroy_write_struct(&png_ptr, &info_ptr);
-		fclose(fp);
-		// If we get here, we had a problem writeing the file
-		return false;
-	}
-
-	png_init_io(png_ptr, fp);
-
-	png_color_8 sig_bit;
-	sig_bit.red = 8;
-	sig_bit.green = 8;
-	sig_bit.blue = 8;
-	/* if the image has an alpha channel then */
-	sig_bit.alpha = 8;
-	png_set_sBIT(png_ptr, info_ptr, &sig_bit);
-	png_set_bgr(png_ptr);
-
-	png_set_IHDR(png_ptr, info_ptr, theImage->mWidth, theImage->mHeight, 8, PNG_COLOR_TYPE_RGB_ALPHA,
-	   PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
-
-	png_write_info(png_ptr, info_ptr);
-
-	for (int i = 0; i < theImage->mHeight; i++)
-	{
-		png_bytep aRowPtr = (png_bytep) (theImage->mBits.get() + i*theImage->mWidth);
-		png_write_rows(png_ptr, &aRowPtr, 1);
-	}
-
-	// write rest of file, and get additional chunks in info_ptr - REQUIRED
-	png_write_end(png_ptr, info_ptr);
-
-	// clean up after the write, and free any memory allocated - REQUIRED
-	png_destroy_write_struct(&png_ptr, &info_ptr);
-
-	// close the file
-	fclose(fp);
-
-	return true;
-}
-
-bool ImageLib::WriteTGAImage(const std::string& theFileName, Image* theImage)
-{
-	FILE* aTGAFile = Sexy::OpenDiskFile(Sexy::PathFromU8(theFileName), "wb");
-	if (aTGAFile == nullptr)
-		return false;
-
-	uint8_t aHeaderIDLen = 0;
-	fwrite(&aHeaderIDLen, sizeof(uint8_t), 1, aTGAFile);
-
-	uint8_t aColorMapType = 0;
-	fwrite(&aColorMapType, sizeof(uint8_t), 1, aTGAFile);
-
-	uint8_t anImageType = 2;
-	fwrite(&anImageType, sizeof(uint8_t), 1, aTGAFile);
-
-	uint16_t aFirstEntryIdx = 0;
-	aFirstEntryIdx = Sexy::ToLE16(aFirstEntryIdx);
-	fwrite(&aFirstEntryIdx, sizeof(uint16_t), 1, aTGAFile);
-
-	uint16_t aColorMapLen = 0;
-	aColorMapLen = Sexy::ToLE16(aColorMapLen);
-	fwrite(&aColorMapLen, sizeof(uint16_t), 1, aTGAFile);
-
-	uint8_t aColorMapEntrySize = 0;
-	fwrite(&aColorMapEntrySize, sizeof(uint8_t), 1, aTGAFile);
-
-	uint16_t anXOrigin = 0;
-	anXOrigin = Sexy::ToLE16(anXOrigin);
-	fwrite(&anXOrigin, sizeof(uint16_t), 1, aTGAFile);
-
-	uint16_t aYOrigin = 0;
-	aYOrigin = Sexy::ToLE16(aYOrigin);
-	fwrite(&aYOrigin, sizeof(uint16_t), 1, aTGAFile);
-
-	uint16_t anImageWidth = theImage->mWidth;
-	anImageWidth = Sexy::ToLE16(anImageWidth);
-	fwrite(&anImageWidth, sizeof(uint16_t), 1, aTGAFile);
-
-	uint16_t anImageHeight = theImage->mHeight;
-	anImageHeight = Sexy::ToLE16(anImageHeight);
-	fwrite(&anImageHeight, sizeof(uint16_t), 1, aTGAFile);
-
-	uint8_t aBitCount = 32;
-	fwrite(&aBitCount, sizeof(uint8_t), 1, aTGAFile);
-
-	uint8_t anImageDescriptor = 8 | (1<<5);
-	fwrite(&anImageDescriptor, sizeof(uint8_t), 1, aTGAFile);
-
-	if constexpr (std::endian::native == std::endian::little)
-	{
-		fwrite(theImage->mBits.get(), 4, theImage->mWidth * theImage->mHeight, aTGAFile);
-	}
-	else
-	{
-		std::vector<uint32_t> aPixelsLE(theImage->mBits.get(), theImage->mBits.get() + theImage->mWidth * theImage->mHeight);
-		for (uint32_t& pixel : aPixelsLE)
-			pixel = Sexy::ToLE32(pixel);
-		fwrite(aPixelsLE.data(), 4, aPixelsLE.size(), aTGAFile);
-	}
-
-	fclose(aTGAFile);
-
-	return true;
-}
-
-// JPEG Pak Reader
-
-typedef struct {
-	struct jpeg_source_mgr pub;	/* public fields */
-
-	PFILE * infile;		/* source stream */
-	JOCTET * buffer;		/* start of buffer */
-	boolean start_of_file;	/* have we gotten any data yet? */
-} pak_source_mgr;
-
-typedef pak_source_mgr * pak_src_ptr;
-
-constexpr const int INPUT_BUF_SIZE = 4096;
-
-METHODDEF(void) init_source (j_decompress_ptr cinfo)
-{
-	pak_src_ptr src = (pak_src_ptr) cinfo->src;
-	src->start_of_file = TRUE;
-}
-
-METHODDEF(boolean) fill_input_buffer (j_decompress_ptr cinfo)
-{
-	pak_src_ptr src = (pak_src_ptr) cinfo->src;
-	size_t nbytes;
-
-	nbytes = p_fread(src->buffer, 1, INPUT_BUF_SIZE, src->infile);
-
-	if (nbytes <= 0) {
-		if (src->start_of_file)	/* Treat empty input file as fatal error */
-			ERREXIT(cinfo, JERR_INPUT_EMPTY);
-		WARNMS(cinfo, JWRN_JPEG_EOF);
-		/* Insert a fake EOI marker */
-		src->buffer[0] = (JOCTET) 0xFF;
-		src->buffer[1] = (JOCTET) JPEG_EOI;
-		nbytes = 2;
-	}
-
-	src->pub.next_input_byte = src->buffer;
-	src->pub.bytes_in_buffer = nbytes;
-	src->start_of_file = FALSE;
-
-	return TRUE;
-}
-
-METHODDEF(void) skip_input_data (j_decompress_ptr cinfo, long num_bytes)
-{
-	pak_src_ptr src = (pak_src_ptr) cinfo->src;
-
-	if (num_bytes > 0) {
-		while (num_bytes > (long) src->pub.bytes_in_buffer) {
-			num_bytes -= (long) src->pub.bytes_in_buffer;
-			(void) fill_input_buffer(cinfo);
-		}
-		src->pub.next_input_byte += (size_t) num_bytes;
-		src->pub.bytes_in_buffer -= (size_t) num_bytes;
-	}
-}
-
-METHODDEF(void) term_source (j_decompress_ptr /* cinfo */)
-{
-	/* no work necessary here */
-}
-
-void jpeg_pak_src (j_decompress_ptr cinfo, PFILE* infile)
-{
-	pak_src_ptr src;
-
-	/* The source object and input buffer are made permanent so that a series
-	* of JPEG images can be read from the same file by calling jpeg_stdio_src
-	* only before the first one.  (If we discarded the buffer at the end of
-	* one image, we'd likely lose the start of the next one.)
-	* This makes it unsafe to use this manager and a different source
-	* manager serially with the same JPEG object.  Caveat programmer.
-	*/
-	if (cinfo->src == nullptr) {	/* first time for this JPEG object? */
-		cinfo->src = (struct jpeg_source_mgr *)
-			(*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_PERMANENT,
-			sizeof(pak_source_mgr));
-		src = (pak_src_ptr) cinfo->src;
-		src->buffer = (JOCTET *)
-			(*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_PERMANENT,
-			INPUT_BUF_SIZE * sizeof(JOCTET));
-	}
-
-	src = (pak_src_ptr) cinfo->src;
-	src->pub.init_source = init_source;
-	src->pub.fill_input_buffer = fill_input_buffer;
-	src->pub.skip_input_data = skip_input_data;
-	src->pub.resync_to_restart = jpeg_resync_to_restart; /* use default method */
-	src->pub.term_source = term_source;
-	src->infile = infile;
-	src->pub.bytes_in_buffer = 0; /* forces fill_input_buffer on first read */
-	src->pub.next_input_byte = nullptr; /* until buffer loaded */
-}
-
 
 Image* GetJPEGImage(const std::string& theFileName)
 {
-	PFILE *fp;
-
-	if ((fp = p_fopen(theFileName.c_str(), "rb")) == nullptr)
+	PFILE* fp = p_fopen(theFileName.c_str(), "rb");
+	if (fp == nullptr)
 		return nullptr;
 
-	struct jpeg_decompress_struct cinfo{};
-	struct my_error_mgr jerr;
-
-	cinfo.err = jpeg_std_error(&jerr.pub);
-	jerr.pub.error_exit = my_error_exit;
-
-	// must be volatile: assigned after setjmp, read in the error path after longjmp
-	uint32_t* volatile aBits = nullptr;
-	Image* volatile anImage = nullptr;
-
-	if (setjmp(jerr.setjmp_buffer))
+	p_fseek(fp, 0, SEEK_END);
+	const long size = p_ftell(fp);
+	p_fseek(fp, 0, SEEK_SET);
+	if (size <= 0)
 	{
-		/* If we get here, the JPEG code has signaled an error.
-		 * We need to clean up the JPEG object, close the input file, and return.
-		 */
-		jpeg_destroy_decompress(&cinfo);
-		delete[] (uint32_t*)aBits;
-		delete anImage;
 		p_fclose(fp);
-		return 0;
+		return nullptr;
 	}
 
-	jpeg_create_decompress(&cinfo);
-	jpeg_pak_src(&cinfo, fp);
-	jpeg_read_header(&cinfo, TRUE);
-	jpeg_start_decompress(&cinfo);
-	int row_stride = cinfo.output_width * cinfo.output_components;
-
-	uint8_t** buffer = (*cinfo.mem->alloc_sarray)
-		((j_common_ptr) &cinfo, JPOOL_IMAGE, row_stride, 1);
-
-	aBits = new uint32_t[static_cast<size_t>(cinfo.output_width) * cinfo.output_height + 1];
-	uint32_t* q = aBits;
-
-	if (cinfo.output_components==1)
-	{
-		while (cinfo.output_scanline < cinfo.output_height)
-		{
-			jpeg_read_scanlines(&cinfo, buffer, 1);
-
-			uint8_t* p = *buffer;
-			for (unsigned int i = 0; i < cinfo.output_width; i++)
-			{
-				int r = *p++;
-				*q++ = 0xFF000000 | (r << 16) | (r << 8) | (r);
-			}
-		}
-	}
-	else
-	{
-		while (cinfo.output_scanline < cinfo.output_height)
-		{
-			jpeg_read_scanlines(&cinfo, buffer, 1);
-
-			uint8_t* p = *buffer;
-			for (unsigned int i = 0; i < cinfo.output_width; i++)
-			{
-				int r = *p++;
-				int g = *p++;
-				int b = *p++;
-
-				*q++ = 0xFF000000 | (r << 16) | (g << 8) | (b);
-			}
-		}
-	}
-
-	anImage = new Image();
-	anImage->mWidth = cinfo.output_width;
-	anImage->mHeight = cinfo.output_height;
-	anImage->mBits.reset(aBits);
-	aBits = nullptr; // anImage owns it now; avoid double delete in the error path
-
-	jpeg_finish_decompress(&cinfo);
-	jpeg_destroy_decompress(&cinfo);
-
+	std::vector<unsigned char> data(static_cast<size_t>(size));
+	const bool read_ok = p_fread(data.data(), 1, static_cast<int>(size), fp) == static_cast<size_t>(size);
 	p_fclose(fp);
+	if (!read_ok)
+		return nullptr;
 
+	int w = 0, h = 0, channels = 0;
+	unsigned char* pixels = stbi_load_from_memory(data.data(), static_cast<int>(size), &w, &h, &channels, 4);
+	if (pixels == nullptr || w <= 0 || h <= 0)
+	{
+		if (pixels != nullptr)
+			stbi_image_free(pixels);
+		return nullptr;
+	}
+
+	auto* bits = new uint32_t[static_cast<size_t>(w) * static_cast<size_t>(h) + 1];
+	for (size_t i = 0; i < static_cast<size_t>(w) * static_cast<size_t>(h); ++i)
+	{
+		const unsigned char* px = pixels + i * 4;  // RGBA; a JPEG has no alpha, so it is opaque
+		bits[i] = 0xFF000000u | (uint32_t(px[0]) << 16) | (uint32_t(px[1]) << 8) | uint32_t(px[2]);
+	}
+	stbi_image_free(pixels);
+
+	Image* anImage = new Image();
+	anImage->mWidth = w;
+	anImage->mHeight = h;
+	anImage->mBits.reset(bits);
 	return anImage;
 }
 

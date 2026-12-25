@@ -66,14 +66,20 @@
 #include "graphics/MemoryImage.h"
 #include "widget/Dialog.h"
 #include "imagelib/ImageLib.h"
+#ifdef PVZ_NULL_AUDIO
+#include "sound/NullSoundManager.h"
+#else
 #include "sound/SDLSoundManager.h"
 #include "sound/SDLSoundInstance.h"
+#endif
 #include "misc/Rect.h"
 #include "misc/PropertiesParser.h"
 #include "misc/PerfTimer.h"
 #include "misc/MTRand.h"
 #include "misc/ResourceManager.h"
+#ifndef PVZ_NULL_AUDIO
 #include "sound/SDLMusicInterface.h"
+#endif
 #include <mutex>
 #include "misc/Debug.h"
 #include "paklib/PakInterface.h"
@@ -538,6 +544,7 @@ void SexyAppBase::SetDemoPlayPaused(bool thePaused)
 	mUpdateFTimeAcc = 0.0;
 	mLastTimeCheck = static_cast<uint32_t>(SDL_GetTicks());
 	mHasPendingDraw = true;
+#ifndef PVZ_NULL_AUDIO
 	if (MIX_Mixer* aMixer = mSoundManager ? static_cast<SDLSoundManager*>(mSoundManager.get())->GetMixer() : nullptr)
 	{
 		const auto aDevice = static_cast<SDL_AudioDeviceID>(
@@ -550,6 +557,7 @@ void SexyAppBase::SetDemoPlayPaused(bool thePaused)
 				SDL_ResumeAudioDevice(aDevice);
 		}
 	}
+#endif
 	UpdateDemoWindowTitle();
 #ifdef __EMSCRIPTEN__
 	EM_ASM({ if (Module.onDemoPauseChange) Module.onDemoPauseChange($0); }, thePaused ? 1 : 0);
@@ -2825,10 +2833,14 @@ bool SexyAppBase::ChangeDirHook([[maybe_unused]] const char *theIntendedPath)
 
 MusicInterface* SexyAppBase::CreateMusicInterface()
 {
+#ifdef PVZ_NULL_AUDIO
+	return new DummyMusicInterface();
+#else
 	if (mNoSoundNeeded)
 		return new DummyMusicInterface();
 	else
 		return new SDLMusicInterface(static_cast<SDLSoundManager*>(mSoundManager.get()));
+#endif
 }
 
 void SexyAppBase::InitPropertiesHook()
@@ -2962,7 +2974,11 @@ void SexyAppBase::Init()
 		UpdateDemoWindowTitle();
 
 	if (mSoundManager == nullptr)
+#ifdef PVZ_NULL_AUDIO
+		mSoundManager = std::make_unique<NullSoundManager>();
+#else
 		mSoundManager = std::make_unique<SDLSoundManager>();
+#endif
 
 	SetSfxVolume(mSfxVolume);
 

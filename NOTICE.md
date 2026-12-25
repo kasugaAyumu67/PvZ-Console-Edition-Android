@@ -32,3 +32,10 @@ Reconocimiento obligatorio (condición 2 de la licencia PopCap), para la documen
 > All rights reserved. (http://popcapframework.sourceforge.net/)
 
 Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar productos derivados.
+
+## Cambios hechos en el framework para este port
+- **JPEG:** la decodificación de JPG usa `src/SexyAppFramework/imagelib/stb_image.h` (stb_image v2.34, dominio
+  público, https://github.com/nothings/stb). Ya no se usa libjpeg. Escribir JPG devuelve `false`.
+- **Sonido:** el framework usa `NullSoundManager` (`sound/NullSoundManager.h`) cuando se compila con
+  `PVZ_NULL_AUDIO`. No reproduce nada. SDL3_mixer y libopenmpt no se usan.
+- Estos cambios están marcados con `PVZ_NULL_AUDIO` o con comentarios en `ImageLib.cpp`.
