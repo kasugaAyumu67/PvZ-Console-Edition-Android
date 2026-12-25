@@ -21,6 +21,11 @@ object NativeBridge {
         if (loaded) setGameSpeedNative(level)
     }
 
+    /** Shake or tilt: collect the board's suns, coins and seed packets on the next board update. */
+    fun collectAll() {
+        if (loaded) collectAllNative()
+    }
+
     /** Frames the game has presented since it started. Read once a second for the FPS counter. */
     fun frameCount(): Long = if (loaded) guarded("frameCount", 0L) { frameCountNative() } else 0L
 
@@ -68,6 +73,7 @@ object NativeBridge {
     }
 
     @JvmStatic private external fun setGameSpeedNative(level: Int)
+    @JvmStatic private external fun collectAllNative()
     @JvmStatic private external fun frameCountNative(): Long
     @JvmStatic private external fun setFrameCapNative(fps: Int)
     @JvmStatic private external fun isPlayingNative(): Boolean

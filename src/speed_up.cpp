@@ -4,6 +4,7 @@
 #include "speed_up.h"
 
 #include "guest_layout.h"
+#include "shake_collect.h"
 
 #include <rex/hook.h>
 #include <rex/logging.h>
@@ -102,6 +103,7 @@ REX_EXTERN(__imp__sub_8213E3B0);
 REX_HOOK_RAW(sub_8213E3B0) {
   const uint32_t board = ctx.r3.u32;
   __imp__sub_8213E3B0(ctx, base);
+  pvz::collect::RunPending(ctx, base, board);
   const int extra = pvz::speed::ExtraTicks(base, board);
   for (int i = 0; i < extra; ++i) {
     ctx.r3.u64 = board;

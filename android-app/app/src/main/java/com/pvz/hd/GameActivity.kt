@@ -104,6 +104,7 @@ class GameActivity : SDLActivity() {
 
     override fun onPause() {
         main.removeCallbacks(hideBars)
+        shake.stop()
         super.onPause()
     }
 
@@ -236,6 +237,8 @@ class GameActivity : SDLActivity() {
         power.addThermalStatusListener(mainExecutor, listener)
     }
 
+    private val shake: ShakeCollector by lazy { ShakeCollector(this) { NativeBridge.collectAll() } }
+
     private val speedWatch = object : Runnable {
         override fun run() {
             val playing = runCatching { NativeBridge.isPlaying() }.getOrDefault(false)
@@ -245,6 +248,8 @@ class GameActivity : SDLActivity() {
                 Log.i(tag, "speed: level on screen = $playing")
             }
             speedButton.visibility = if (playing && editPanel == null) View.VISIBLE else View.GONE
+            // Shake or tilt collects the board's items: only on a level, with the editor closed, and not in the background.
+            if (playing && editPanel == null) shake.start() else shake.stop()
             // Leaving the level (a menu, the map, the results) puts the speed back to 1.0x.
             if (!playing && speedLevel != 0) {
                 speedLevel = 0

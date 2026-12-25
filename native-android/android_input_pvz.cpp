@@ -158,3 +158,10 @@ JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_setFrameCapNative(JNIEnv*, j
 }
 
 }  // extern "C"
+
+// Shake or tilt (ShakeCollector.kt): collect the board's items on the next board update (src/shake_collect.cpp).
+namespace pvz::collect { void Request(); }
+
+extern "C" {
+JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_collectAllNative(JNIEnv*, jclass) { pvz::collect::Request(); }
+}  // extern "C"
