@@ -22,7 +22,7 @@ object NativeBridge {
     }
 
     /** Frames the game has presented since it started. Read once a second for the FPS counter. */
-    fun frameCount(): Long = if (loaded) runCatching { frameCountNative() }.getOrDefault(0L) else 0L
+    fun frameCount(): Long = if (loaded) guarded("frameCount", 0L) { frameCountNative() } else 0L
 
     /** Caps the frame rate from the app (0 = no cap, the options limit applies). */
     fun setFrameCap(fps: Int) {
@@ -30,7 +30,18 @@ object NativeBridge {
     }
 
     /** True while a level is on screen; menus answer false. */
-    fun isPlaying(): Boolean = loaded && isPlayingNative()
+    fun isPlaying(): Boolean = loaded && guarded("isPlaying", false) { isPlayingNative() }
+
+    // A native call that fails (for example a JNI name that is not in the library) must not go unnoticed: the error is
+    // written once to logcat under NativeBridge, with the name of the call, and the default is used.
+    private val failedCalls = HashSet<String>()
+
+    private fun <T> guarded(name: String, default: T, call: () -> T): T = try {
+        call()
+    } catch (t: Throwable) {
+        if (failedCalls.add(name)) Log.e(TAG, "native call $name failed", t)
+        default
+    }
 
     fun mouseMove(x: Float, y: Float) {
         if (loaded) mouseMoveNative(x, y)
