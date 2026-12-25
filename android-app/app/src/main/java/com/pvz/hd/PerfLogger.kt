@@ -106,14 +106,17 @@ class PerfLogger(private val context: Context, private val file: File) {
         val processPct = if (lastProcessTicks >= 0) percent(processTicks - lastProcessTicks, dtMs) else 0.0
         lastProcessTicks = processTicks
 
-        // Busiest threads, by name.
+        // Busiest threads, by name. Threads that have exited are dropped from the map, so it does not grow.
+        val liveTids = HashSet<Int>()
         val threadRows = File("/proc/self/task").listFiles().orEmpty().mapNotNull { dir ->
             val tid = dir.name.toIntOrNull() ?: return@mapNotNull null
+            liveTids.add(tid)
             val ticks = parseTicks(runCatching { File(dir, "stat").readText() }.getOrDefault("")) ?: return@mapNotNull null
             val previous = lastThreadTicks.put(tid, ticks) ?: return@mapNotNull null
             val name = runCatching { File(dir, "comm").readText().trim() }.getOrDefault("?")
             Pair(name, percent(ticks - previous, dtMs))
         }.filter { it.second >= 0.5 }.sortedByDescending { it.second }.take(6)
+        lastThreadTicks.keys.retainAll(liveTids)
         val top = threadRows.joinToString(" ") { String.format(Locale.US, "%s:%.0f%%", it.first, it.second) }
 
         if (firstSample) return   // the first pass only sets the baselines
@@ -177,7 +180,7 @@ class PerfLogger(private val context: Context, private val file: File) {
          */
         fun exportLogs(context: Context): Int {
             val folder = File(PvzPaths.appRoot(context), "logs")
-            // Plain listFiles() and filters on the list: a lambda passed to listFiles did not resolve in the CI build.
+            // Plain listFiles() with the filter applied to the array, so the element type is explicit.
             val listed: Array<File> = folder.listFiles() ?: emptyArray()
             val files: List<File> = listed
                 .filter { it.isFile && (it.name.endsWith(".log") || it.name.endsWith(".txt")) }
