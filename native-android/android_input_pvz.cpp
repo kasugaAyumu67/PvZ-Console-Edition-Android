@@ -133,6 +133,8 @@ void SetLevel(int level);
 bool IsPlaying();
 }  // namespace pvz::speed
 
+extern "C" {
+
 JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_setGameSpeedNative(JNIEnv*, jclass, jint level) {
   pvz::speed::SetLevel(level);
 }
@@ -154,3 +156,5 @@ JNIEXPORT jlong JNICALL Java_com_pvz_hd_NativeBridge_frameCountNative(JNIEnv*, j
 JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_setFrameCapNative(JNIEnv*, jclass, jint fps) {
   pvz::SetPaceCap(static_cast<int32_t>(fps));
 }
+
+}  // extern "C"
