@@ -157,9 +157,12 @@ class GameActivity : SDLActivity() {
             visibility = View.GONE
             setImageResource(speedIcons[0])
             setOnClickListener { cycleSpeed() }
-            // Above the gear, so the two never overlap.
-            layoutParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END)
-                .apply { setMargins(0, 0, dp(8), dp(60)) }
+            // Top right, as in the design: size 5.5 % of the screen height, 3.3 % from the right edge, 7.4 % from the top.
+            val screenW = resources.displayMetrics.widthPixels
+            val screenH = resources.displayMetrics.heightPixels
+            val size = (screenH * 0.055f).toInt()
+            layoutParams = FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END)
+                .apply { setMargins(0, (screenH * 0.074f).toInt(), (screenW * 0.033f).toInt(), 0) }
         }
         controls.addView(speedButton)
         applyMode(ControlsPrefs.mode(this))
@@ -179,9 +182,16 @@ class GameActivity : SDLActivity() {
         speedButton.setImageResource(speedIcons[speedLevel])
     }
 
+    private var speedWasPlaying = false
+
     private val speedWatch = object : Runnable {
         override fun run() {
             val playing = runCatching { NativeBridge.isPlaying() }.getOrDefault(false)
+            // Logged on each change, so a log shows whether the level was detected while the button stayed hidden.
+            if (playing != speedWasPlaying) {
+                speedWasPlaying = playing
+                Log.i(tag, "speed: level on screen = $playing")
+            }
             speedButton.visibility = if (playing && editPanel == null) View.VISIBLE else View.GONE
             // Leaving the level (a menu, the map, the results) puts the speed back to 1.0x.
             if (!playing && speedLevel != 0) {
