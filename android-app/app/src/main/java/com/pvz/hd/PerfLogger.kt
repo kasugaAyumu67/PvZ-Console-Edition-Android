@@ -177,12 +177,16 @@ class PerfLogger(private val context: Context, private val file: File) {
          */
         fun exportLogs(context: Context): Int {
             val folder = File(PvZPaths.appRoot(context), "logs")
-            val files = folder.listFiles { f -> f.isFile && (f.name.endsWith(".log") || f.name.endsWith(".txt")) }
+            val files: List<File> = folder.listFiles { f -> f.isFile && (f.name.endsWith(".log") || f.name.endsWith(".txt")) }
                 .orEmpty().sortedByDescending { it.lastModified() }.take(EXPORT_MAX)
-            var copied = files.count { copyToDownloads(context, it, it.name) }
+            var copied = 0
+            for (file in files) {
+                if (copyToDownloads(context, file, file.name)) copied++
+            }
             // The game writes its own log (rayman.log: the speed, adventure and zombie probe lines) to the app's
             // external files folder, not to logs/. Export it too, under a stamped name, so no adb is needed.
-            gameLog(context)?.let { game ->
+            val game: File? = gameLog(context)
+            if (game != null) {
                 val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(game.lastModified()))
                 if (copyToDownloads(context, game, "rayman-$stamp.log")) copied++
             }
