@@ -163,12 +163,10 @@ class GameActivity : SDLActivity() {
             visibility = View.GONE
             setImageResource(speedIcons[0])
             setOnClickListener { cycleSpeed() }
-            // Top right, as in the design: size 5.5 % of the screen height, 3.3 % from the right edge, 7.4 % from the top.
-            val screenW = resources.displayMetrics.widthPixels
-            val screenH = resources.displayMetrics.heightPixels
-            val size = (screenH * 0.055f).toInt()
-            layoutParams = FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END)
-                .apply { setMargins(0, (screenH * 0.074f).toInt(), (screenW * 0.033f).toInt(), 0) }
+            // Bottom right, just above the editor's gear (44 dp, 8 dp from the edges), so it never covers the touch buttons
+            // and stays out of the multiplayer side of the screen. It is shown only in a level (see speedWatch).
+            layoutParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END)
+                .apply { setMargins(0, 0, dp(8), dp(8) + dp(44) + dp(8)) }
         }
         controls.addView(speedButton)
         applyMode(ControlsPrefs.mode(this))
