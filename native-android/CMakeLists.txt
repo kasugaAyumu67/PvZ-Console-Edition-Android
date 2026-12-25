@@ -70,6 +70,7 @@ set(PVZ_SOURCES
     src/challenge_mouse.cpp
     src/speed_up.cpp
     src/adventure_stale_board.cpp
+    src/zombie_probe.cpp
     src/bonus_games.cpp
     src/service_mouse.cpp
     src/frame_capture.cpp
