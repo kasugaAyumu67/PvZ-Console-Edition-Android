@@ -176,7 +176,7 @@ class PerfLogger(private val context: Context, private val file: File) {
          * any permission (Android 10+). Returns how many files were copied.
          */
         fun exportLogs(context: Context): Int {
-            val folder = File(PvZPaths.appRoot(context), "logs")
+            val folder = File(PvzPaths.appRoot(context), "logs")
             // Plain listFiles() and filters on the list: a lambda passed to listFiles did not resolve in the CI build.
             val listed: Array<File> = folder.listFiles() ?: emptyArray()
             val files: List<File> = listed
