@@ -176,15 +176,26 @@ class PerfLogger(private val context: Context, private val file: File) {
          * any permission (Android 10+). Returns how many files were copied.
          */
         fun exportLogs(context: Context): Int {
-            val folder = File(PvzPaths.appRoot(context), "logs")
+            val folder = File(PvZPaths.appRoot(context), "logs")
             val files = folder.listFiles { f -> f.isFile && (f.name.endsWith(".log") || f.name.endsWith(".txt")) }
                 .orEmpty().sortedByDescending { it.lastModified() }.take(EXPORT_MAX)
-            return files.count { copyToDownloads(context, it) }
+            var copied = files.count { copyToDownloads(context, it, it.name) }
+            // The game writes its own log (rayman.log: the speed, adventure and zombie probe lines) to the app's
+            // external files folder, not to logs/. Export it too, under a stamped name, so no adb is needed.
+            gameLog(context)?.let { game ->
+                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(game.lastModified()))
+                if (copyToDownloads(context, game, "rayman-$stamp.log")) copied++
+            }
+            return copied
         }
 
-        private fun copyToDownloads(context: Context, source: File): Boolean {
+        /** The game's own log (see the --log_file argument in the SDK patch 0002), or null when it is not there yet. */
+        fun gameLog(context: Context): File? =
+            context.getExternalFilesDir(null)?.let { File(it, "rayman.log") }?.takeIf { it.isFile && it.length() > 0L }
+
+        private fun copyToDownloads(context: Context, source: File, displayName: String): Boolean {
             val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, source.name)
+                put(MediaStore.Downloads.DISPLAY_NAME, displayName)
                 put(MediaStore.Downloads.MIME_TYPE, "text/plain")
                 put(MediaStore.Downloads.RELATIVE_PATH, "Download/PvZ")
             }
