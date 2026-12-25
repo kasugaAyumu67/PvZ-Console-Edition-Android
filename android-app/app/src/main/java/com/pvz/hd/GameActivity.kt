@@ -152,9 +152,6 @@ class GameActivity : SDLActivity() {
         }
         controls.addView(statusButton)
         controls.addView(gearButton)
-<<<<<<< Updated upstream
-        applyMode(ControlsPrefs.mode(this))
-=======
         speedButton = ImageView(this).apply {
             contentDescription = "Velocidad"
             visibility = View.GONE
@@ -193,7 +190,6 @@ class GameActivity : SDLActivity() {
             }
             if (controls.isAttachedToWindow) controls.postDelayed(this, 250)
         }
->>>>>>> Stashed changes
     }
 
     // The editor of the buttons: the gear opens it on this same screen, and it closes with "Listo" or the gear again.

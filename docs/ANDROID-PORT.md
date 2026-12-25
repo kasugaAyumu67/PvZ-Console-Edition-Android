@@ -751,8 +751,6 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
   pendientes, como se acordó.
 - **Por verificar en el teléfono:** la base de la cruceta (114 px) y las direcciones presionadas (189 px) no tienen
   el mismo recorte; si no encajan, hay que recortarlas a la misma caja.
-<<<<<<< Updated upstream
-=======
 
 ### Sesión 20: layout del diseño y editor dentro del juego (sin compilar)
 
@@ -786,4 +784,8 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 - **Pendiente**: el tic extra repite `Board::Update` completo; el repo de Android TV solo repite partes del tablero
   (`SpeedUpUpdate`). Si algo (música, eventos de entrada) va rápido de más, hay que filtrar esas partes.
 - **Por verificar**: que `sub_8213E3B0` sea Board::Update en el build de Android y que se llame una vez por cuadro.
->>>>>>> Stashed changes
+
+### Sesión 23: corrección del enlace de la velocidad
+
+- El CI compila `libmain.so` con `native-android/CMakeLists.txt`, no con el de la raíz. Faltaba `src/speed_up.cpp` ahí,
+  y el enlace fallaba con `undefined symbol pvz::speed::SetLevel` / `IsPlaying`. Añadido.
