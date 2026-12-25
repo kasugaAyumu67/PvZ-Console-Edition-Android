@@ -36,9 +36,15 @@ bool IsPlaying() { return NowMs() - g_last_play_ms.load() < 300; }
 
 // How many extra Board::Update calls this frame runs. Called once per Board::Update from the hook below.
 int ExtraTicks(uint8_t* base, uint32_t board) {
-  const uint32_t app = board ? pvz::guest::Read(base, board + 0xF4) : 0;
+  // The hook also runs while a level is being built, so only a board whose vtable is the Board's is read at all:
+  // anything else is left alone (the same check the mouse code makes).
+  if (!board || pvz::guest::Read(base, board) != kBoard) {
+    g_debt = 0.0f;
+    return 0;
+  }
+  const uint32_t app = pvz::guest::Read(base, board + 0xF4);
   const bool in_level = app && GameScene(base, app) == kScenePlaying;
-  if (in_level) g_last_play_ms.store(NowMs());
+  if (in_level) g_last_play_ms.store(NowMs());  // the speed button reads this, so it is kept at 1.0x too
   const int level = g_level.load();
   if (!in_level || level == 0 || BoardPaused(base, board)) {
     g_debt = 0.0f;

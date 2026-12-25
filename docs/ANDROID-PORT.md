@@ -796,3 +796,11 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 - El encabezado del registro de rendimiento ahora incluye `ram_total_mb`, para comparar un log de gama baja con uno
   de gama alta. Sin dispositivo de gama baja no se puede medir el rendimiento allí; hay que pedir un registro a alguien
   con un teléfono modesto.
+
+### Sesión 25: crash al pulsar Jugar (sin verificar)
+
+- Causa probable: el hook de velocidad (`speed_up.cpp`, sesión 22) leía memoria del juego en cada `Board::Update`,
+  también mientras se construye el nivel, sin comprobar el tablero. Ahora solo lee si la vtable del tablero es
+  `kBoard`, igual que el código del ratón.
+- A 1.0x sigue actualizándose la marca de partida, para que el botón de velocidad aparezca.
+- Si el crash sigue, el siguiente paso es quitar el hook (sesión 21 sin speed_up) y comparar.
