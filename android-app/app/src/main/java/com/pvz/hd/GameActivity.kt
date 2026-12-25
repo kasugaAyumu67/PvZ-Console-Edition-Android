@@ -219,7 +219,8 @@ class GameActivity : SDLActivity() {
             }
             lastFrames = frames
             lastFpsMs = now
-            fpsLabel.visibility = if (playing && editPanel == null) View.VISIBLE else View.GONE
+            // The counter follows the option, on any screen of the game. The speed button still waits for a level.
+            fpsLabel.visibility = if (GameOptions.fpsCounterOn(this@GameActivity) && editPanel == null) View.VISIBLE else View.GONE
             if (controls.isAttachedToWindow) controls.postDelayed(this, 1000)
         }
     }

@@ -82,7 +82,12 @@ object GameOptions {
     val cheatUnlockAchievements = cheat("pvz_cheat_unlock_achievements", "Logros desbloqueados")
 
     val gameChoices = listOf(mouseMode, pauseOnFocus, skipIntro, language)
-    val performanceChoices = listOf(vsync, renderScale, audioDriver, audioLowLatency)
+    // The FPS counter is a switch of the app, not of the game: it is never passed to the native side.
+    val fpsCounter = Choice(
+        "pvz_fps_counter", "Contador de FPS", listOf("false", "true"), listOf("No", "Sí"), "false",
+    )
+
+    val performanceChoices = listOf(vsync, renderScale, audioDriver, audioLowLatency, fpsCounter)
     val extraChoices = listOf(bonusGames)
     val originalCheats = listOf(
         cheatMustache, cheatTrickedOut, cheatFuture, cheatPinata, cheatDance, cheatDaisies, cheatSukhbir,
@@ -168,6 +173,8 @@ object GameOptions {
      * The command-line arguments for every choice the player has made, options and cheats alike. VSync is left out: it
      * is not a game cvar on Android, its effect is the frame limit (FrameLimit.effective).
      */
+    fun fpsCounterOn(context: Context): Boolean = stored(context, fpsCounter) == "true"
+
     fun arguments(context: Context): List<String> =
-        allChoices.filter { it !== vsync }.mapNotNull { choice -> stored(context, choice)?.let { "--${choice.key}=$it" } }
+        allChoices.filter { it !== vsync && it !== fpsCounter }.mapNotNull { choice -> stored(context, choice)?.let { "--${choice.key}=$it" } }
 }
