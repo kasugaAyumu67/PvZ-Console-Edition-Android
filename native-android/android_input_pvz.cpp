@@ -140,3 +140,17 @@ JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_setGameSpeedNative(JNIEnv*, 
 JNIEXPORT jboolean JNICALL Java_com_pvz_hd_NativeBridge_isPlayingNative(JNIEnv*, jclass) {
   return pvz::speed::IsPlaying() ? JNI_TRUE : JNI_FALSE;
 }
+
+// Frame counter and cap (src/startup_video.cpp): the FPS counter reads the first, the heat limit sets the second.
+namespace pvz {
+uint64_t PaceFrameCount();
+void SetPaceCap(int32_t fps);
+}  // namespace pvz
+
+JNIEXPORT jlong JNICALL Java_com_pvz_hd_NativeBridge_frameCountNative(JNIEnv*, jclass) {
+  return static_cast<jlong>(pvz::PaceFrameCount());
+}
+
+JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_setFrameCapNative(JNIEnv*, jclass, jint fps) {
+  pvz::SetPaceCap(static_cast<int32_t>(fps));
+}
