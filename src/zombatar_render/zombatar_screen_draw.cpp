@@ -3,6 +3,7 @@
 #include "zombatar_compose.h"
 
 #include <algorithm>
+#include <vector>
 
 namespace zombatar {
 namespace {
@@ -24,12 +25,13 @@ void DrawCell(zraster::Canvas& c, const ScreenAssets& a, ZombatarPage page, int 
     c.SetClip(zraster::Rect{cell.x + CELL_INSET, cell.y + CELL_INSET, cell.w - CELL_INSET, cell.h - CELL_INSET});
     const int margin = 10;  // ZOMBATAR_CELL_ZOMBIE_MARGIN
     const zraster::Rect headR{cell.x - margin, cell.y - margin, cell.w, cell.h};
-    if (a.zombieBlankSkin.width) {
+    // The blank head is drawn behind a cell only on the skin page; the parts' grids show the part alone.
+    if (page == ZOMBATAR_PAGE_SKIN && a.zombieBlankSkin.width) {
         zraster::Color skin = ZombatarGetColor(skinColor);
         skin.a = dim ? 128 : 255;
         c.BlitScaledTinted(a.zombieBlankSkin, headR, skin);
     }
-    if (a.zombieBlank.width) c.BlitScaledTinted(a.zombieBlank, headR, dimTint);
+    if (page == ZOMBATAR_PAGE_SKIN && a.zombieBlank.width) c.BlitScaledTinted(a.zombieBlank, headR, dimTint);
 
     if (page != ZOMBATAR_PAGE_BACKDROPS && partIndex >= 0 && partIndex < 40 && a.part[page][partIndex].width > 0) {
         const zraster::Image& img = a.part[page][partIndex];
@@ -68,6 +70,11 @@ bool LoadScreenAssets(const std::filesystem::path& dir, ScreenAssets& a)
     for (int p = 0; p < NUM_ZOMBATAR_PAGES; p++) {
         a.hasTabs[p] = Load(dir / kTabFiles[p], a.tabs[p]);
     }
+    const char* const bgFiles[5] = {"backdrop0.png", "backdrop1.png", "backdrop2.png", "backdrop3.png", "backdrop4.png"};
+    for (int i = 0; i < 5; i++) Load(dir / "backgrounds" / bgFiles[i], a.backdrops[i]);
+    Load(dir / "colors_bg.png", a.colorsBg);
+    Load(dir / "stone_tablet.png", a.stone);
+    Load(dir / "colorpicker_none.png", a.colorpickerNone);
     Load(dir / "zombie_blank.png", a.zombieBlank);
     Load(dir / "zombie_blank_skin.png", a.zombieBlankSkin);
     const char* const pageNames[NUM_ZOMBATAR_PAGES] = {"", "hair", "facialhair", "tidbits", "eyewear", "clothes", "accessory", "hats", ""};
@@ -89,6 +96,52 @@ ScreenSizes SizesFrom(const ScreenAssets& a)
     if (a.swatch.width > 0) { s.swatchW = a.swatch.width; s.swatchH = a.swatch.height; }
     if (a.hasTabs[0]) { s.tabW = a.tabs[0].width; s.tabH = a.tabs[0].height; }
     return s;
+}
+
+void DrawAvatar(zraster::Canvas& c, int x, int y, const Draft& d, const ScreenAssets& a)
+{
+    const int bgIndex = std::clamp(d.Part(ZOMBATAR_PAGE_BACKDROPS), 0, 4);
+    const zraster::Image& bg = a.backdrops[bgIndex];
+    if (bg.width) {
+        if (PartColorMode(ZOMBATAR_PAGE_BACKDROPS, d.Part(ZOMBATAR_PAGE_BACKDROPS)) == ZOMBATAR_COLOR_MODE_2)
+            DrawImageColorized(c, &bg, x, y, d.Color(ZOMBATAR_PAGE_BACKDROPS));
+        else
+            c.Blit(bg, x, y);
+    }
+
+    // The blank head sits at the bottom-right of the blank backdrop, as in the widget.
+    int blankX = x, blankY = y;
+    const zraster::Image& blankBg = a.backdrops[4];
+    if (blankBg.width && a.zombieBlank.width) {
+        blankX = x + (blankBg.width - a.zombieBlank.width);
+        blankY = y + (blankBg.height - a.zombieBlank.height);
+    }
+    DrawImageColorized(c, &a.zombieBlankSkin, blankX, blankY, d.Color(ZOMBATAR_PAGE_SKIN));
+    if (a.zombieBlank.width) c.Blit(a.zombieBlank, blankX, blankY);
+
+    struct Piece { ZombatarPage page; int index; int color; int order; };
+    std::vector<Piece> pieces;
+    for (int p = ZOMBATAR_PAGE_HAIR; p < ZOMBATAR_PAGE_BACKDROPS; p++) {
+        const auto page = static_cast<ZombatarPage>(p);
+        const int index = d.Part(page);
+        if (index < 0 || index >= 40) continue;
+        const ZombatarPartLayout* layout = GetPartLayout(page, index);
+        pieces.push_back(Piece{page, index, d.Color(page), layout ? layout->mDrawOrder : 0});
+    }
+    std::stable_sort(pieces.begin(), pieces.end(), [](const Piece& l, const Piece& r) { return l.order < r.order; });
+    for (const Piece& pc : pieces) {
+        const zraster::Image* part = a.part[pc.page][pc.index].width ? &a.part[pc.page][pc.index] : nullptr;
+        const zraster::Image* mask = a.mask[pc.page][pc.index].width ? &a.mask[pc.page][pc.index] : nullptr;
+        const bool colored = PartColorMode(pc.page, pc.index) != ZOMBATAR_COLOR_MODE_NONE;
+        DrawPart(c, part, mask, GetPartLayout(pc.page, pc.index), x, y, pc.color, colored);
+    }
+}
+
+// A stone plate for a panel: the plate is scaled to the panel rectangle. `portrait` only names the panel in the code.
+void DrawPanel(zraster::Canvas& c, const ScreenAssets& a, const zraster::Rect& r, bool portrait)
+{
+    (void)portrait;
+    if (a.stone.width) c.BlitScaledTinted(a.stone, r, zraster::Color(255, 255, 255, 255));
 }
 
 void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const ScreenAssets& a)
@@ -124,16 +177,31 @@ void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const Sc
     }
 
     if (st.pageAllowsColors) {
+        // Frame of the colours, then the swatches. On the parts, the last slot is the "none" X (as in the reference).
+        if (a.colorsBg.width) c.Blit(a.colorsBg, 210, 335);
+        const bool partPage = st.page != ZOMBATAR_PAGE_SKIN;
         const int count = st.page == ZOMBATAR_PAGE_SKIN ? kSkinColorCount : kPartColorCount;
         for (int k = 0; k < count; k++) {
             const Rect r = ColorRect(k, sizes);
-            c.BlitTinted(a.swatch, r.x, r.y, ZombatarGetColor(k));
+            if (partPage && k == count - 1 && a.colorpickerNone.width) {
+                c.Blit(a.colorpickerNone, r.x, r.y);
+            } else {
+                c.BlitTinted(a.swatch, r.x, r.y, ZombatarGetColor(k));
+            }
         }
     }
 
-    // Preview: the fixed clothes and hair of this build (the other parts need their images extracted).
-    DrawPart(c, &a.clothes1, nullptr, GetPartLayout(ZOMBATAR_PAGE_CLOTHES, 0), 560, 150, 0, false);
-    DrawPart(c, &a.hair1, &a.hair1Mask, GetPartLayout(ZOMBATAR_PAGE_HAIR, 0), 560, 150, d.Color(ZOMBATAR_PAGE_HAIR), true);
+    // The two panels on the right (PORTRAIT and AVATAR): the stone plates, and the zombie clipped to each one.
+    DrawPanel(c, a, zraster::Rect{618, 117, 148, 211}, true);
+    DrawPanel(c, a, zraster::Rect{618, 355, 148, 193}, false);
+    if (a.stone.width) {
+        c.SetClip(zraster::Rect{626, 125, 132, 195});
+        DrawAvatar(c, 618 - 40, 117 - 40, d, a);      // portrait: the upper part of the zombie
+        c.ClearClip();
+        c.SetClip(zraster::Rect{626, 363, 132, 177});
+        DrawAvatar(c, 618 + 10, 355 + 20, d, a);      // avatar: the whole zombie
+        c.ClearClip();
+    }
 
     // Buttons at the widget's positions: VIEW (65,472), FINISHED (445,472), BACK (278,528).
     if (a.view.width) c.Blit(a.view, 65, 472);

@@ -19,6 +19,9 @@ struct ScreenAssets {
     zraster::Image part[NUM_ZOMBATAR_PAGES][40];
     zraster::Image mask[NUM_ZOMBATAR_PAGES][40];
     zraster::Image zombieBlank, zombieBlankSkin;
+    zraster::Image backdrops[5];  // index 0..4 as the backdrop page
+    zraster::Image colorsBg, colorpickerNone;
+    zraster::Image stone;         // the plate of the portrait and avatar panels
     zraster::Image clothes1, hair1, hair1Mask;  // preview pieces
     zraster::Image finished, view, back;
     bool hasTabs[NUM_ZOMBATAR_PAGES] = {};
@@ -32,5 +35,9 @@ bool LoadScreenAssets(const std::filesystem::path& dir, ScreenAssets& out);
 ScreenSizes SizesFrom(const ScreenAssets& a);
 
 void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const ScreenAssets& a);
+
+// The whole Zombatar at (x, y), as ZombatarWidget::DrawAvatar: backdrop, the blank head in the skin colour, then the
+// parts from hair to hats in draw order (the layout's mDrawOrder).
+void DrawAvatar(zraster::Canvas& c, int x, int y, const Draft& d, const ScreenAssets& a);
 
 }  // namespace zombatar

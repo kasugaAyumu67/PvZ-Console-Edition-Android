@@ -7,7 +7,7 @@ namespace {
 
 constexpr int PANEL_X = 25, PANEL_Y = 25, PANEL_WIDTH = 560;
 constexpr int GRID_COLS = 6, GRID_PAGE = 17, GRID_GAP = -4, GRID_BIAS_X = 50;
-constexpr int COLOR_X = 238, COLOR_Y = 367, COLOR_COLS = 9, COLOR_GAP = 4;
+constexpr int COLOR_X = 224, COLOR_Y = 360, COLOR_COLS = 9, COLOR_GAP = 4;
 constexpr int TABS_X = 58, TABS_Y0 = 128;
 constexpr int PREV_PAGE_X = 175, NEXT_PAGE_X = 497, PAGE_BTN_Y = 372;
 

@@ -21,9 +21,9 @@ int main()
     // Inset hit rect: 9 px in from every side.
     CHECK(ItemHitRect(0, s).x == 175 && ItemHitRect(0, s).w == 49);
 
-    // Colour swatches: 9 per row, step 21+4 in x and 20+4 in y; swatch 0 at (238,367), swatch 9 at (238,391).
-    CHECK(ColorRect(0, s).x == 238 && ColorRect(0, s).y == 367);
-    CHECK(ColorRect(9, s).x == 238 && ColorRect(9, s).y == 391);
+    // Colour swatches: 9 per row, step 21+4 in x and 20+4 in y; swatch 0 at (224,360), swatch 9 at (224,384).
+    CHECK(ColorRect(0, s).x == 224 && ColorRect(0, s).y == 360);
+    CHECK(ColorRect(9, s).x == 224 && ColorRect(9, s).y == 384);
 
     // Tabs: step max(8, 39-3) = 36; tab 1 at y = 128 + 36.
     CHECK(PageTabRect(1, s).y == 164 && PageTabRect(1, s).x == 58);

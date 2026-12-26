@@ -45,6 +45,13 @@ for page in PART_PAGES:
         WANT[f'images\\zombatar_{page}_{n}_mask.png'] = f'parts\\{page}_{n}_mask.png'
 WANT['images\\zombatar_zombie_blank.png'] = 'zombie_blank.png'
 WANT['images\\zombatar_zombie_blank_skin.png'] = 'zombie_blank_skin.png'
+# Backdrops, in the order of the backdrop page (index 0..4), the colours frame and the "none" swatch.
+for name, f in [('crazydave', 'backdrop0.png'), ('menu', 'backdrop1.png'), ('menu_dos', 'backdrop2.png'),
+                ('roof', 'backdrop3.png'), ('blank', 'backdrop4.png')]:
+    WANT[f'images\\zombatar_background_{name}.png'] = f'backgrounds\\{f}'
+WANT['images\\zombatar_colors_bg.png'] = 'colors_bg.png'
+WANT['images\\zombatar_stone_tablet.png'] = 'stone_tablet.png'
+WANT['images\\zombatar_colorpicker_none.png'] = 'colorpicker_none.png'
 
 
 def main(pak_path, out_dir):
