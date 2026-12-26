@@ -71,4 +71,12 @@ void ScreenController::LoadRecord(const uint8_t* record)
     Refresh();
 }
 
+void ScreenController::Reset()
+{
+    draft_.Reset();
+    state_.page = ZOMBATAR_PAGE_SKIN;
+    state_.subPage = 0;
+    Refresh();
+}
+
 }  // namespace zombatar

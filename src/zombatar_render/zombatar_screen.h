@@ -25,6 +25,9 @@ public:
     // Loads an existing record (for example one picked from the list) as the draft.
     void LoadRecord(const uint8_t* record);
 
+    // ResetDraft and the first page: an empty draft, as "New" and "Back" leave it.
+    void Reset();
+
 private:
     void Refresh();          // recomputes the page flags from the draft
     bool Apply(Action a);

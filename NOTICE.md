@@ -54,6 +54,7 @@ Este repositorio no contiene recursos de PopCap Games ni de Electronic Arts. El 
   `src/zombatar_render/` (ver `docs/zombatar-port-plan.md`).
 
 ## Código nuevo derivado de la lógica de PvZ-Portable
-- `src/zombatar_render/` (`zombatar_compose`, `zombatar_draft`, `zombatar_layout`, `zombatar_screen`,
+- `src/zombatar_render/` (`zombatar_compose`, `zombatar_draft`, `zombatar_flow`, `zombatar_layout`, `zombatar_screen`,
   `zombatar_screen_draw`, `zombatar_terms`): reglas de `ZombatarWidget` y `ZombatarTOS` (LGPL-3.0-or-later).
+  `zombatar_flow` son los estados Lista, Creación y Confirmación de `ZombatarWidget`, sin su animación.
 - `src/zombatar_raster/`: capa de dibujo propia (GPL-3.0).

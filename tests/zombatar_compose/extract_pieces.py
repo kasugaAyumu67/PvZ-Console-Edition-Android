@@ -53,6 +53,14 @@ WANT['images\\zombatar_colors_bg.png'] = 'colors_bg.png'
 WANT['images\\zombatar_widget_bg.png'] = 'frame.png'
 WANT['images\\zombatar_colorpicker_none.png'] = 'colorpicker_none.png'
 
+# Extra top-level names that LoadScreenAssets reads from the same pak entries (WANT keeps one target per entry).
+EXTRA_TARGETS = {
+    'images\\zombatar_widget_bg.png': ['widget_bg.png'],
+    'images\\zombatar_clothes_1.png': ['clothes1.png'],
+    'images\\zombatar_hair_1.png': ['hair1.png'],
+    'images\\zombatar_hair_1_mask.png': ['hair1_mask.png'],
+}
+
 
 def main(pak_path, out_dir):
     data = bytes(b ^ KEY for b in open(pak_path, 'rb').read())
@@ -72,15 +80,18 @@ def main(pak_path, out_dir):
     found = set()
     for name, size in entries:
         if name in WANT:
-            target = WANT[name].replace('\\', os.sep)
-            full = os.path.join(out_dir, target)
-            os.makedirs(os.path.dirname(full), exist_ok=True)
-            open(full, 'wb').write(data[offset:offset + size])
+            # One pak entry can feed several names: the part grids use parts\ and the
+            # LoadScreenAssets names (hair1.png, clothes1.png, ...) live at the top level.
+            for target in [WANT[name], *EXTRA_TARGETS.get(name, [])]:
+                full = os.path.join(out_dir, target.replace('\\', os.sep))
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                open(full, 'wb').write(data[offset:offset + size])
             found.add(name)
         offset += size
-    required = [k for k in WANT if not (k.split('\\')[-1].split('_')[0] in PART_PAGES and '_1' not in k and False)]
-    missing = [k for k in WANT if k not in found and not any(k.endswith(f'_{n}.png') or k.endswith(f'_{n}_mask.png') for n in range(1, 40) if False)]
+    missing = sorted(k for k in WANT if k not in found)
     print(f'extracted {len(found)} files; not in this pak: {len(missing)}')
+    for k in missing:
+        print('  missing:', k)
 
 
 if __name__ == '__main__':
