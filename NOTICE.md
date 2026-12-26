@@ -47,3 +47,6 @@ Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar pr
 ## Código nuevo derivado de la lógica de PvZ-Portable
 - `src/zombatar_render/zombatar_compose.*`: reproduce `DrawPartImage` y `DrawImageColorized` de
   `ZombatarWidget.cpp` (PvZ-Portable, LGPL-3.0-or-later). Es código nuevo, escrito a partir de esas reglas.
+- `src/zombatar_render/zombatar_draft.*`: estado del editor (piezas y colores elegidos por página), con las
+  reglas de `ZombatarWidget` (`ResetDraft`, `DecodeRecord`, `EncodeRecord`, `HandleGridClick`, `HandleColorClick`,
+  `GetPartColorMode`, `SlotForPart`, `SlotForColor`). Código nuevo derivado de esas reglas (PvZ-Portable, LGPL-3.0-or-later).
