@@ -55,3 +55,5 @@ Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar pr
   (`GetItemRect`, `GetColorRect`, `GetCategoryRect`, `HandleGridClick`). Código nuevo (PvZ-Portable, LGPL-3.0-or-later).
 - `tests/zombatar_compose/draw_screen.cpp`: prueba que dibuja la pantalla de creación con las imágenes de GOTY
   (usa `zombatar_layout` y `zombatar_draft`). Código nuevo.
+- `src/zombatar_render/zombatar_screen.*` y `zombatar_terms.*`: controlador de la pantalla y condiciones de uso,
+  con las reglas de `ZombatarWidget` y `ZombatarTOS` (PvZ-Portable, LGPL-3.0-or-later). Código nuevo.
