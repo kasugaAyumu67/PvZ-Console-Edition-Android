@@ -46,6 +46,17 @@ Rect PrevPageRect(const ScreenSizes& s);
 // The action for a touch at (x, y). Tabs first, then the page buttons, the grid (and the "none" cell), then colours.
 Action HitTest(int x, int y, const ScreenState& state, const ScreenSizes& sizes);
 
+// Alignment flags of a grid icon (ZOMBATAR_ALIGN_* of the widget) and the alignment of each part (ZombatarGridAlign).
+inline constexpr int ALIGN_TOP = 0x02;
+inline constexpr int ALIGN_BOTTOM = 0x04;
+inline constexpr int ALIGN_LEFT = 0x08;
+inline constexpr int ALIGN_RIGHT = 0x10;
+inline constexpr int CELL_INSET = 9;  // ZOMBATAR_CELL_INSET
+int GridAlign(ZombatarPage page, int partIndex);
+
+// The rectangle an icon of size (w, h) takes inside a cell: scaled down to fit the inset cell, then aligned (FitIconRect).
+Rect FitIconRect(int w, int h, const Rect& cell, int align);
+
 // The real part index for a grid cell, skipping one index after 16 (as HandleGridClick does).
 int RealPartIndex(int subPage, int gridIndex);
 

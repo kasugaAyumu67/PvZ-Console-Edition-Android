@@ -13,6 +13,45 @@ const char* const kTabFiles[NUM_ZOMBATAR_PAGES] = {"tab_skin.png", "tab_hair.png
 
 bool Load(const std::filesystem::path& p, zraster::Image& img) { return img.Load(p); }
 
+// One grid cell with its part (ZombatarWidget::DrawGridItem): the zombie head in the skin colour, then the part fitted to
+// the cell with its alignment, its mask in the part colour, and the part on top. The cell is clipped to its inset, and
+// the cells that are not chosen are dimmed.
+void DrawCell(zraster::Canvas& c, const ScreenAssets& a, ZombatarPage page, int partIndex, const Rect& cell,
+              bool chosen, int partColor, int skinColor, bool dim)
+{
+    const zraster::Rect cellR{cell.x, cell.y, cell.w, cell.h};
+    const zraster::Color dimTint = dim ? zraster::Color(128, 128, 128, 128) : zraster::Color(255, 255, 255, 255);
+    c.SetClip(zraster::Rect{cell.x + CELL_INSET, cell.y + CELL_INSET, cell.w - CELL_INSET, cell.h - CELL_INSET});
+    const int margin = 10;  // ZOMBATAR_CELL_ZOMBIE_MARGIN
+    const zraster::Rect headR{cell.x - margin, cell.y - margin, cell.w, cell.h};
+    if (a.zombieBlankSkin.width) {
+        zraster::Color skin = ZombatarGetColor(skinColor);
+        skin.a = dim ? 128 : 255;
+        c.BlitScaledTinted(a.zombieBlankSkin, headR, skin);
+    }
+    if (a.zombieBlank.width) c.BlitScaledTinted(a.zombieBlank, headR, dimTint);
+
+    if (page != ZOMBATAR_PAGE_BACKDROPS && partIndex >= 0 && partIndex < 40 && a.part[page][partIndex].width > 0) {
+        const zraster::Image& img = a.part[page][partIndex];
+        const Rect icon = FitIconRect(img.width, img.height, cell, GridAlign(page, partIndex));
+        const zraster::Rect iconR{icon.x, icon.y, icon.w, icon.h};
+        const zraster::Image* mask = a.mask[page][partIndex].width ? &a.mask[page][partIndex] : nullptr;
+        if (mask) {
+            const float sx = float(icon.w) / img.width, sy = float(icon.h) / img.height;
+            const ZombatarPartLayout* layout = GetPartLayout(page, partIndex);
+            const zraster::Color partC = ZombatarGetColor(chosen ? partColor : 0);
+            const zraster::Image coloured = zraster::ColorizeMask(*mask, partC);
+            const zraster::Rect maskR{
+                icon.x + int((layout ? layout->mColorOffsetX : 0) * sx), icon.y + int((layout ? layout->mColorOffsetY : 0) * sy),
+                int(mask->width * sx), int(mask->height * sy)};
+            c.BlitScaledTinted(coloured, maskR, dimTint);
+        }
+        c.BlitScaledTinted(img, iconR, dimTint);
+    }
+    c.ClearClip();
+    (void)cellR;
+}
+
 }  // namespace
 
 bool LoadScreenAssets(const std::filesystem::path& dir, ScreenAssets& a)
@@ -29,8 +68,16 @@ bool LoadScreenAssets(const std::filesystem::path& dir, ScreenAssets& a)
     for (int p = 0; p < NUM_ZOMBATAR_PAGES; p++) {
         a.hasTabs[p] = Load(dir / kTabFiles[p], a.tabs[p]);
     }
-    for (int i = 0; i < 16; i++) {
-        Load(dir / ("hair" + std::to_string(i + 1) + ".png"), a.hair[i]);
+    Load(dir / "zombie_blank.png", a.zombieBlank);
+    Load(dir / "zombie_blank_skin.png", a.zombieBlankSkin);
+    const char* const pageNames[NUM_ZOMBATAR_PAGES] = {"", "hair", "facialhair", "tidbits", "eyewear", "clothes", "accessory", "hats", ""};
+    for (int p = 0; p < NUM_ZOMBATAR_PAGES; p++) {
+        if (!pageNames[p][0]) continue;
+        for (int i = 0; i < 40; i++) {
+            const std::string base = std::string(pageNames[p]) + "_" + std::to_string(i + 1);
+            Load(dir / "parts" / (base + ".png"), a.part[p][i]);
+            Load(dir / "parts" / (base + "_mask.png"), a.mask[p][i]);
+        }
     }
     return ok;
 }
@@ -60,7 +107,7 @@ void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const Sc
         c.BlitScaled(a.tabs[p], zraster::Rect{r.x, r.y, r.w, r.h});
     }
 
-    // The grid of the current sub-page. Only the hair page has thumbnails in this build.
+    // The grid of the current sub-page, drawn cell by cell as ZombatarWidget does it.
     const int total = kItemsPerPage[st.page];
     const int onPage = std::clamp(total - st.subPage * 17, 0, 17);
     const int chosen = d.Part(st.page);
@@ -69,12 +116,7 @@ void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const Sc
         const int real = RealPartIndex(st.subPage, i);
         const bool isChosen = real == chosen;
         c.Blit(isChosen && a.cellHighlight.width ? a.cellHighlight : a.cellBg, r.x, r.y);
-        if (st.page == ZOMBATAR_PAGE_HAIR && real < 16 && a.hair[real].width > 0) {
-            const zraster::Image& t = a.hair[real];
-            const double k = std::min(double(r.w - 12) / t.width, double(r.h - 12) / t.height);
-            const int tw = int(t.width * k), th = int(t.height * k);
-            c.BlitTinted(t, r.x + (r.w - tw) / 2, r.y + (r.h - th) / 2, ZombatarGetColor(d.Color(st.page)));
-        }
+        DrawCell(c, a, st.page, real, r, isChosen, d.Color(st.page), d.Color(ZOMBATAR_PAGE_SKIN), !isChosen);
     }
     if (st.pageAllowsNone && a.cellNone.width > 0) {
         const Rect r = ItemRect(onPage, sizes);

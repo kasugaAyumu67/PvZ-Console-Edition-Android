@@ -15,7 +15,10 @@ namespace zombatar {
 struct ScreenAssets {
     zraster::Image bg, widgetBg, innerBg, cellBg, cellHighlight, cellNone, swatch;
     zraster::Image tabs[NUM_ZOMBATAR_PAGES];
-    zraster::Image hair[16];      // thumbnails of the hair page (index = part index)
+    // Grid art: [page][part index] with the index from 0 (the file of index i is i + 1). Masks are optional.
+    zraster::Image part[NUM_ZOMBATAR_PAGES][40];
+    zraster::Image mask[NUM_ZOMBATAR_PAGES][40];
+    zraster::Image zombieBlank, zombieBlankSkin;
     zraster::Image clothes1, hair1, hair1Mask;  // preview pieces
     zraster::Image finished, view, back;
     bool hasTabs[NUM_ZOMBATAR_PAGES] = {};

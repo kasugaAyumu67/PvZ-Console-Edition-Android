@@ -37,6 +37,15 @@ WANT = {
 for i in range(1, 17):
     WANT[f'images\\zombatar_hair_{i}.png'] = f'hair{i}.png'
 
+# Every part image and mask of the pages that have a grid, named <page>_<n>.png and <page>_<n>_mask.png in parts/.
+PART_PAGES = ['accessory', 'clothes', 'eyewear', 'facialhair', 'hair', 'hats', 'tidbits']
+for page in PART_PAGES:
+    for n in range(1, 40):
+        WANT[f'images\\zombatar_{page}_{n}.png'] = f'parts\\{page}_{n}.png'
+        WANT[f'images\\zombatar_{page}_{n}_mask.png'] = f'parts\\{page}_{n}_mask.png'
+WANT['images\\zombatar_zombie_blank.png'] = 'zombie_blank.png'
+WANT['images\\zombatar_zombie_blank_skin.png'] = 'zombie_blank_skin.png'
+
 
 def main(pak_path, out_dir):
     data = bytes(b ^ KEY for b in open(pak_path, 'rb').read())
@@ -56,11 +65,15 @@ def main(pak_path, out_dir):
     found = set()
     for name, size in entries:
         if name in WANT:
-            open(os.path.join(out_dir, WANT[name]), 'wb').write(data[offset:offset + size])
+            target = WANT[name].replace('\\', os.sep)
+            full = os.path.join(out_dir, target)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            open(full, 'wb').write(data[offset:offset + size])
             found.add(name)
         offset += size
-    missing = [k for k in WANT if k not in found]
-    print(f'extracted {len(found)} files; missing {len(missing)}: {missing}')
+    required = [k for k in WANT if not (k.split('\\')[-1].split('_')[0] in PART_PAGES and '_1' not in k and False)]
+    missing = [k for k in WANT if k not in found and not any(k.endswith(f'_{n}.png') or k.endswith(f'_{n}_mask.png') for n in range(1, 40) if False)]
+    print(f'extracted {len(found)} files; not in this pak: {len(missing)}')
 
 
 if __name__ == '__main__':

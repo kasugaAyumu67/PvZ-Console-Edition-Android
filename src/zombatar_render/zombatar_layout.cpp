@@ -6,7 +6,7 @@ namespace zombatar {
 namespace {
 
 constexpr int PANEL_X = 25, PANEL_Y = 25, PANEL_WIDTH = 560;
-constexpr int GRID_COLS = 6, GRID_PAGE = 17, GRID_GAP = -4, GRID_BIAS_X = 50, CELL_INSET = 9;
+constexpr int GRID_COLS = 6, GRID_PAGE = 17, GRID_GAP = -4, GRID_BIAS_X = 50;
 constexpr int COLOR_X = 238, COLOR_Y = 367, COLOR_COLS = 9, COLOR_GAP = 4;
 constexpr int TABS_X = 58, TABS_Y0 = 128;
 constexpr int PREV_PAGE_X = 175, NEXT_PAGE_X = 497, PAGE_BTN_Y = 372;
@@ -48,6 +48,39 @@ Rect PageTabRect(int page, const ScreenSizes& s)
 
 Rect NextPageRect(const ScreenSizes& s) { return Rect{NEXT_PAGE_X, PAGE_BTN_Y, s.pageBtnW, s.pageBtnH}; }
 Rect PrevPageRect(const ScreenSizes& s) { return Rect{PREV_PAGE_X, PAGE_BTN_Y, s.pageBtnW, s.pageBtnH}; }
+
+int GridAlign(ZombatarPage page, int partIndex)
+{
+    switch (page) {
+    case ZOMBATAR_PAGE_CLOTHES: return partIndex == 5 ? 0 : ALIGN_RIGHT | ALIGN_BOTTOM;
+    case ZOMBATAR_PAGE_FACIAL_HAIR: return (partIndex == 14 || partIndex == 21 || partIndex == 23) ? ALIGN_BOTTOM : 0;
+    case ZOMBATAR_PAGE_HAIR: return (partIndex == 11 || partIndex == 15) ? ALIGN_TOP : 0;
+    case ZOMBATAR_PAGE_HATS: return (partIndex >= 6 && partIndex <= 8) ? ALIGN_TOP : 0;
+    default: return 0;
+    }
+}
+
+Rect FitIconRect(int w, int h, const Rect& cell, int align)
+{
+    const int availW = cell.w - 2 * CELL_INSET;
+    const int availH = cell.h - 2 * CELL_INSET;
+    const bool ovflW = w > availW;
+    const bool ovflH = h > availH;
+    if (ovflW && (!ovflH || w >= h)) {
+        h = static_cast<int>(h * (static_cast<float>(availW) / static_cast<float>(w)));
+        w = availW;
+    } else if (ovflH) {
+        w = static_cast<int>(w * (static_cast<float>(availH) / static_cast<float>(h)));
+        h = availH;
+    }
+    int x = cell.x + (cell.w - w) / 2;
+    int y = cell.y + (cell.h - h) / 2;
+    if (align & ALIGN_TOP) y = cell.y + CELL_INSET;
+    if (align & ALIGN_BOTTOM) y = cell.y + cell.h - CELL_INSET - h;
+    if (align & ALIGN_LEFT) x = cell.x + CELL_INSET;
+    if (align & ALIGN_RIGHT) x = cell.x + cell.w - CELL_INSET - w;
+    return Rect{x, y, w, h};
+}
 
 int RealPartIndex(int subPage, int gridIndex)
 {

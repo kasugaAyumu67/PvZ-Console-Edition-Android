@@ -39,6 +39,9 @@ public:
     bool LoadMemory(const uint8_t* data, size_t size);
 };
 
+// A mask coloured as Canvas::BlitTinted does it, as an image of its own (so it can be scaled afterwards).
+Image ColorizeMask(const Image& mask, Color c);
+
 class Canvas {
 public:
     Canvas(int w, int h) : width_(w), height_(h), pixels_(static_cast<size_t>(w) * static_cast<size_t>(h), 0xFF000000u) {}
@@ -54,6 +57,11 @@ public:
     // A mask coloured: each pixel takes the colour c, its brightness is the mask's brightness, and its alpha is the
     // mask's alpha times c.a. Used for the parts that take the player's colour (the framework's colorize).
     void BlitTinted(const Image& mask, int x, int y, Color c);
+    // Scaled blit multiplied by a tint: RGB and alpha are multiplied by the tint's (255 leaves the picture as it is).
+    void BlitScaledTinted(const Image& img, const Rect& dst, Color tint);
+    // Clips every later drawing to a rectangle (ClearClip restores the whole canvas).
+    void SetClip(const Rect& r) { clip_ = r; clipped_ = true; }
+    void ClearClip() { clipped_ = false; }
 
     bool WritePpm(const std::filesystem::path& file) const;
 
@@ -61,6 +69,8 @@ private:
     void Put(int x, int y, uint32_t src, uint8_t alphaScale);
     int width_, height_;
     std::vector<uint32_t> pixels_;
+    Rect clip_;
+    bool clipped_ = false;
 };
 
 }  // namespace zraster

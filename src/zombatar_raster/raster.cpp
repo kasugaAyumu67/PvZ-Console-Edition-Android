@@ -50,6 +50,7 @@ bool Image::LoadMemory(const uint8_t* data, size_t size)
 void Canvas::Put(int x, int y, uint32_t src, uint8_t alphaScale)
 {
     if (x < 0 || y < 0 || x >= width_ || y >= height_) return;
+    if (clipped_ && !clip_.Contains(x, y)) return;
     const uint32_t d = pixels_[static_cast<size_t>(y) * width_ + x];
     const uint32_t sa = ((src >> 24) * alphaScale) / 255;
     if (sa == 0) return;
@@ -95,6 +96,39 @@ void Canvas::BlitTinted(const Image& mask, int x, int y, Color c)
             Put(x + i, y + j, Argb(255, r, g, b), static_cast<uint8_t>(((m >> 24) * c.a) / 255));
         }
     }
+}
+
+void Canvas::BlitScaledTinted(const Image& img, const Rect& dst, Color tint)
+{
+    if (dst.w <= 0 || dst.h <= 0 || img.width <= 0 || img.height <= 0) return;
+    for (int j = 0; j < dst.h; ++j) {
+        const int sy = std::min(img.height - 1, j * img.height / dst.h);
+        for (int i = 0; i < dst.w; ++i) {
+            const int sx = std::min(img.width - 1, i * img.width / dst.w);
+            const uint32_t p = img.pixels[static_cast<size_t>(sy) * img.width + sx];
+            const uint32_t r = ((p >> 16) & 255) * tint.r / 255;
+            const uint32_t g = ((p >> 8) & 255) * tint.g / 255;
+            const uint32_t b = (p & 255) * tint.b / 255;
+            const uint32_t a = (p >> 24) * tint.a / 255;
+            Put(dst.x + i, dst.y + j, Argb(static_cast<uint8_t>(a), static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b)), 255);
+        }
+    }
+}
+
+Image ColorizeMask(const Image& mask, Color c)
+{
+    Image out;
+    out.width = mask.width;
+    out.height = mask.height;
+    out.pixels.resize(mask.pixels.size());
+    for (size_t i = 0; i < mask.pixels.size(); ++i) {
+        const uint32_t m = mask.pixels[i];
+        const uint32_t lum = (((m >> 16) & 255) + ((m >> 8) & 255) + (m & 255)) / 3;
+        const uint32_t a = ((m >> 24) * c.a) / 255;
+        out.pixels[i] = Argb(static_cast<uint8_t>(a), static_cast<uint8_t>(c.r * lum / 255),
+                             static_cast<uint8_t>(c.g * lum / 255), static_cast<uint8_t>(c.b * lum / 255));
+    }
+    return out;
 }
 
 bool Canvas::WritePpm(const std::filesystem::path& file) const
