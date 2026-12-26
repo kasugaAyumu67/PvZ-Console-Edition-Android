@@ -50,3 +50,8 @@ Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar pr
 - `src/zombatar_render/zombatar_draft.*`: estado del editor (piezas y colores elegidos por página), con las
   reglas de `ZombatarWidget` (`ResetDraft`, `DecodeRecord`, `EncodeRecord`, `HandleGridClick`, `HandleColorClick`,
   `GetPartColorMode`, `SlotForPart`, `SlotForColor`). Código nuevo derivado de esas reglas (PvZ-Portable, LGPL-3.0-or-later).
+- `src/zombatar_render/zombatar_layout.*`: geometría de la pantalla de creación (celdas, pestañas, muestrario,
+  botones de página) y el paso de un toque a una acción, con las fórmulas de `ZombatarWidget`
+  (`GetItemRect`, `GetColorRect`, `GetCategoryRect`, `HandleGridClick`). Código nuevo (PvZ-Portable, LGPL-3.0-or-later).
+- `tests/zombatar_compose/draw_screen.cpp`: prueba que dibuja la pantalla de creación con las imágenes de GOTY
+  (usa `zombatar_layout` y `zombatar_draft`). Código nuevo.
