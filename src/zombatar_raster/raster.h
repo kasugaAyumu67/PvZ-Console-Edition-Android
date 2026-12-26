@@ -59,6 +59,10 @@ public:
     void BlitTinted(const Image& mask, int x, int y, Color c);
     // Scaled blit multiplied by a tint: RGB and alpha are multiplied by the tint's (255 leaves the picture as it is).
     void BlitScaledTinted(const Image& img, const Rect& dst, Color tint);
+    // Nine-slice: the source has a frame of the given widths (left, right, top, bottom) and the destination rectangle
+    // is covered by its corners, sides and, when drawCentre is set, the stretched middle.
+    void BlitNineSlice(const Image& src, const Rect& dst, int srcLeft, int srcRight, int srcTop, int srcBottom,
+                       int dstLeft, int dstRight, int dstTop, int dstBottom, bool drawCentre);
     // Clips every later drawing to a rectangle (ClearClip restores the whole canvas).
     void SetClip(const Rect& r) { clip_ = r; clipped_ = true; }
     void ClearClip() { clipped_ = false; }

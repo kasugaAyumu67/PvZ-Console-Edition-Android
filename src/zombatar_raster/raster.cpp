@@ -131,6 +131,31 @@ Image ColorizeMask(const Image& mask, Color c)
     return out;
 }
 
+void Canvas::BlitNineSlice(const Image& src, const Rect& dst, int srcLeft, int srcRight, int srcTop, int srcBottom,
+                           int dstLeft, int dstRight, int dstTop, int dstBottom, bool drawCentre)
+{
+    const int sw = src.width, sh = src.height;
+    const int xs[4] = {0, srcLeft, sw - srcRight, sw};
+    const int ys[4] = {0, srcTop, sh - srcBottom, sh};
+    const int xd[4] = {dst.x, dst.x + dstLeft, dst.x + dst.w - dstRight, dst.x + dst.w};
+    const int yd[4] = {dst.y, dst.y + dstTop, dst.y + dst.h - dstBottom, dst.y + dst.h};
+    for (int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            if (i == 1 && j == 1 && !drawCentre) continue;
+            const int pw = xs[i + 1] - xs[i], ph = ys[j + 1] - ys[j];
+            if (pw <= 0 || ph <= 0) continue;
+            Image piece;
+            piece.width = pw;
+            piece.height = ph;
+            piece.pixels.resize(static_cast<size_t>(pw) * ph);
+            for (int y = 0; y < ph; ++y)
+                for (int x = 0; x < pw; ++x)
+                    piece.pixels[static_cast<size_t>(y) * pw + x] = src.pixels[static_cast<size_t>(ys[j] + y) * sw + xs[i] + x];
+            BlitScaled(piece, Rect{xd[i], yd[j], xd[i + 1] - xd[i], yd[j + 1] - yd[j]});
+        }
+    }
+}
+
 bool Canvas::WritePpm(const std::filesystem::path& file) const
 {
     std::FILE* f = std::fopen(file.string().c_str(), "wb");

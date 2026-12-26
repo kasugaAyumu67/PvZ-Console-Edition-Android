@@ -21,7 +21,7 @@ struct ScreenAssets {
     zraster::Image zombieBlank, zombieBlankSkin;
     zraster::Image backdrops[5];  // index 0..4 as the backdrop page
     zraster::Image colorsBg, colorpickerNone;
-    zraster::Image stone;         // the plate of the portrait and avatar panels
+    zraster::Image frame;         // the stone frame of the main panel: its rim is the base of the two panels
     zraster::Image clothes1, hair1, hair1Mask;  // preview pieces
     zraster::Image finished, view, back;
     bool hasTabs[NUM_ZOMBATAR_PAGES] = {};

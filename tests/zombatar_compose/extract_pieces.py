@@ -50,7 +50,7 @@ for name, f in [('crazydave', 'backdrop0.png'), ('menu', 'backdrop1.png'), ('men
                 ('roof', 'backdrop3.png'), ('blank', 'backdrop4.png')]:
     WANT[f'images\\zombatar_background_{name}.png'] = f'backgrounds\\{f}'
 WANT['images\\zombatar_colors_bg.png'] = 'colors_bg.png'
-WANT['images\\zombatar_stone_tablet.png'] = 'stone_tablet.png'
+WANT['images\\zombatar_widget_bg.png'] = 'frame.png'
 WANT['images\\zombatar_colorpicker_none.png'] = 'colorpicker_none.png'
 
 

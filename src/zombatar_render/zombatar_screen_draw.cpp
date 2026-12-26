@@ -73,7 +73,12 @@ bool LoadScreenAssets(const std::filesystem::path& dir, ScreenAssets& a)
     const char* const bgFiles[5] = {"backdrop0.png", "backdrop1.png", "backdrop2.png", "backdrop3.png", "backdrop4.png"};
     for (int i = 0; i < 5; i++) Load(dir / "backgrounds" / bgFiles[i], a.backdrops[i]);
     Load(dir / "colors_bg.png", a.colorsBg);
-    Load(dir / "stone_tablet.png", a.stone);
+    if (Load(dir / "frame.png", a.frame)) {
+        // Drop the logo above the frame (the first 78 rows), so the rim starts at the top of the plate.
+        const size_t cut = static_cast<size_t>(78) * a.frame.width;
+        a.frame.pixels.erase(a.frame.pixels.begin(), a.frame.pixels.begin() + cut);
+        a.frame.height -= 78;
+    }
     Load(dir / "colorpicker_none.png", a.colorpickerNone);
     Load(dir / "zombie_blank.png", a.zombieBlank);
     Load(dir / "zombie_blank_skin.png", a.zombieBlankSkin);
@@ -141,7 +146,9 @@ void DrawAvatar(zraster::Canvas& c, int x, int y, const Draft& d, const ScreenAs
 void DrawPanel(zraster::Canvas& c, const ScreenAssets& a, const zraster::Rect& r, bool portrait)
 {
     (void)portrait;
-    if (a.stone.width) c.BlitScaledTinted(a.stone, r, zraster::Color(255, 255, 255, 255));
+    if (!a.frame.width) return;
+    // The rim of the main frame at half size: 30 px sides, 25 px top (below the logo), 61 px bottom.
+    c.BlitNineSlice(a.frame, r, 30, 30, 25, 61, 15, 15, 12, 30, false);
 }
 
 void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const ScreenAssets& a)
@@ -194,12 +201,14 @@ void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const Sc
     // The two panels on the right (PORTRAIT and AVATAR): the stone plates, and the zombie clipped to each one.
     DrawPanel(c, a, zraster::Rect{618, 117, 148, 211}, true);
     DrawPanel(c, a, zraster::Rect{618, 355, 148, 193}, false);
-    if (a.stone.width) {
-        c.SetClip(zraster::Rect{626, 125, 132, 195});
-        DrawAvatar(c, 618 - 40, 117 - 40, d, a);      // portrait: the upper part of the zombie
+    if (a.backdrops[4].width && a.zombieBlank.width) {
+        // The zombie is centred on its backdrop: the portrait shows the upper part, the avatar the whole zombie.
+        const int bw = a.backdrops[4].width, bh = a.backdrops[4].height;
+        c.SetClip(zraster::Rect{633, 129, 118, 185});
+        DrawAvatar(c, 618 + 74 - bw / 2, 117 + 106 - bh / 2 - 30, d, a);
         c.ClearClip();
-        c.SetClip(zraster::Rect{626, 363, 132, 177});
-        DrawAvatar(c, 618 + 10, 355 + 20, d, a);      // avatar: the whole zombie
+        c.SetClip(zraster::Rect{633, 367, 118, 167});
+        DrawAvatar(c, 618 + 74 - bw / 2, 355 + 96 - bh / 2, d, a);
         c.ClearClip();
     }
 
