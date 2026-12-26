@@ -1,25 +1,20 @@
-# Prueba de composición del avatar (host)
+# Pantalla del Zombatar (host)
 
-Dibuja un Zombatar con piezas reales de GOTY: fondo, ropa, pelo coloreado con su máscara y lentes.
+`run_screen` recorre el flujo de toques de la pantalla de creación (pestaña, pieza, color…), dibuja después de cada
+toque y comprueba que la imagen cambia. Escribe la última imagen en PPM.
 
-1. Extrae las piezas (necesita tu `main.pak`):
+1. Extrae las imágenes de la pantalla de tu `main.pak`:
 
        python3 tests/zombatar_compose/extract_pieces.py /ruta/main.pak /tmp/zpieces
 
-2. Compila (SDL3 headers y libz/libpng, desde la raíz del repo):
+2. Compila y ejecuta (desde la raíz del repo; sin framework de PopCap):
 
-       SRCS=$(ls src/SexyAppFramework/graphics/*.cpp | grep -v "GL\|NativeDisplay"; \
-              ls src/SexyAppFramework/misc/*.cpp src/SexyAppFramework/imagelib/*.cpp \
-                 src/SexyAppFramework/FileSystem.cpp src/SexyAppFramework/Common.cpp | grep -v PropertiesParser; \
-              ls src/SexyAppFramework/paklib/*.cpp)
-       g++ -std=c++20 -DPVZ_NULL_AUDIO -Isrc/SexyAppFramework -Isrc/SexyAppFramework/graphics \
-           -Isrc/SexyAppFramework/misc -Isrc/SexyAppFramework/imagelib -Isrc/SexyAppFramework/paklib \
-           -Isrc/SexyAppFramework/sound -Isrc/SexyAppFramework/.. -Isrc/zombatar_portable \
-           -Isrc/zombatar_render -I/ruta/a/SDL3/include -o compose \
-           tests/zombatar_compose/compose.cpp src/zombatar_portable/Zombatar.cpp \
-           src/zombatar_render/zombatar_compose.cpp tests/framework_host/stubs.cpp $SRCS -lz -lpng
+       F="-std=c++20 -Wall -Wextra -Isrc -Isrc/zombatar_portable -Isrc/zombatar_raster -Isrc/zombatar_render -Isrc/zombatar"
+       g++ $F -o run_screen tests/zombatar_compose/run_screen.cpp src/zombatar_render/zombatar_screen_draw.cpp \
+           src/zombatar_render/zombatar_compose.cpp src/zombatar_render/zombatar_screen.cpp \
+           src/zombatar_render/zombatar_layout.cpp src/zombatar_render/zombatar_draft.cpp \
+           src/zombatar_portable/Zombatar.cpp src/zombatar_raster/raster.cpp src/zombatar_raster/stb_image_impl.cpp \
+           src/zombatar/zombatar_core.cpp src/zombatar/zombatar_store.cpp
+       ./run_screen final.ppm /tmp/zpieces
 
-3. Ejecuta: `./compose avatar.ppm /tmp/zpieces`. Convierte el PPM a PNG para verlo.
-
-Nota: `compose.cpp` todavía dibuja la composición directamente; la versión del repo debe usar
-`zombatar::DrawPart` de `src/zombatar_render/`.
+Convierte `final.ppm` a PNG para verlo (por ejemplo con `python3 -c "from PIL import Image; Image.open('final.ppm').save('final.png')"`).

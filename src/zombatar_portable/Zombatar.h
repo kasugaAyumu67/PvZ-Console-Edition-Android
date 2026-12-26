@@ -22,8 +22,7 @@
 #ifndef PVZP_LAWN_SYSTEM_ZOMBATAR_H
 #define PVZP_LAWN_SYSTEM_ZOMBATAR_H
 
-#include "../SexyAppFramework/Common.h"
-#include "../SexyAppFramework/graphics/Color.h"
+#include "../zombatar_raster/raster.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -55,7 +54,7 @@ inline uint32_t ZombatarReadRecordSlot(const uint8_t* theRecord, int theSlot)
 {
 	uint32_t aValue = 0;
 	memcpy(&aValue, theRecord + theSlot * 4, sizeof(aValue));
-	return Sexy::FromLE32(aValue);
+	return zraster::FromLE32(aValue);
 }
 
 inline int ZombatarReadSignedRecordSlot(const uint8_t* theRecord, int theSlot)
@@ -68,30 +67,30 @@ inline int ZombatarReadSignedRecordSlot(const uint8_t* theRecord, int theSlot)
 
 inline void ZombatarWriteRecordSlot(uint8_t* theRecord, int theSlot, int theValue)
 {
-	uint32_t aValue = Sexy::ToLE32(static_cast<uint32_t>(theValue));
+	uint32_t aValue = zraster::ToLE32(static_cast<uint32_t>(theValue));
 	memcpy(theRecord + theSlot * 4, &aValue, sizeof(aValue));
 }
 
-inline constexpr Sexy::Color gZombatarColors[] =
+inline constexpr zraster::Color gZombatarColors[] =
 {
-	Sexy::Color(134, 147, 122), Sexy::Color(79, 135, 94), Sexy::Color(127, 135, 94), Sexy::Color(120, 130, 50),
-	Sexy::Color(156, 163, 105), Sexy::Color(96, 151, 11), Sexy::Color(147, 184, 77), Sexy::Color(82, 143, 54),
-	Sexy::Color(121, 168, 99), Sexy::Color(65, 156, 74), Sexy::Color(107, 178, 114), Sexy::Color(104, 121, 90),
-	Sexy::Color(151, 33, 33), Sexy::Color(199, 53, 53), Sexy::Color(220, 112, 47), Sexy::Color(251, 251, 172),
-	Sexy::Color(240, 210, 87), Sexy::Color(165, 126, 65), Sexy::Color(106, 72, 32), Sexy::Color(72, 35, 5),
-	Sexy::Color(50, 56, 61), Sexy::Color(0, 0, 10), Sexy::Color(197, 239, 239), Sexy::Color(63, 109, 242),
-	Sexy::Color(13, 202, 151), Sexy::Color(158, 183, 19), Sexy::Color(30, 210, 64), Sexy::Color(225, 65, 230),
-	Sexy::Color(128, 47, 204), Sexy::Color(255, 255, 255), Sexy::Color(238, 19, 24), Sexy::Color(247, 89, 215),
-	Sexy::Color(239, 198, 253), Sexy::Color(160, 56, 241), Sexy::Color(86, 74, 241), Sexy::Color(74, 160, 241),
-	Sexy::Color(199, 244, 251), Sexy::Color(49, 238, 237), Sexy::Color(16, 194, 66), Sexy::Color(112, 192, 33),
-	Sexy::Color(16, 145, 52), Sexy::Color(248, 247, 41), Sexy::Color(227, 180, 20), Sexy::Color(241, 115, 25),
-	Sexy::Color(248, 247, 175), Sexy::Color(103, 85, 54), Sexy::Color(159, 17, 20), Sexy::Color(255, 255, 255)
+	zraster::Color(134, 147, 122), zraster::Color(79, 135, 94), zraster::Color(127, 135, 94), zraster::Color(120, 130, 50),
+	zraster::Color(156, 163, 105), zraster::Color(96, 151, 11), zraster::Color(147, 184, 77), zraster::Color(82, 143, 54),
+	zraster::Color(121, 168, 99), zraster::Color(65, 156, 74), zraster::Color(107, 178, 114), zraster::Color(104, 121, 90),
+	zraster::Color(151, 33, 33), zraster::Color(199, 53, 53), zraster::Color(220, 112, 47), zraster::Color(251, 251, 172),
+	zraster::Color(240, 210, 87), zraster::Color(165, 126, 65), zraster::Color(106, 72, 32), zraster::Color(72, 35, 5),
+	zraster::Color(50, 56, 61), zraster::Color(0, 0, 10), zraster::Color(197, 239, 239), zraster::Color(63, 109, 242),
+	zraster::Color(13, 202, 151), zraster::Color(158, 183, 19), zraster::Color(30, 210, 64), zraster::Color(225, 65, 230),
+	zraster::Color(128, 47, 204), zraster::Color(255, 255, 255), zraster::Color(238, 19, 24), zraster::Color(247, 89, 215),
+	zraster::Color(239, 198, 253), zraster::Color(160, 56, 241), zraster::Color(86, 74, 241), zraster::Color(74, 160, 241),
+	zraster::Color(199, 244, 251), zraster::Color(49, 238, 237), zraster::Color(16, 194, 66), zraster::Color(112, 192, 33),
+	zraster::Color(16, 145, 52), zraster::Color(248, 247, 41), zraster::Color(227, 180, 20), zraster::Color(241, 115, 25),
+	zraster::Color(248, 247, 175), zraster::Color(103, 85, 54), zraster::Color(159, 17, 20), zraster::Color(255, 255, 255)
 };
 
-constexpr Sexy::Color ZombatarGetColor(int theIndex)
+constexpr zraster::Color ZombatarGetColor(int theIndex)
 {
 	if (theIndex < 0)
-		return Sexy::Color(255, 255, 255);
+		return zraster::Color(255, 255, 255);
 	return gZombatarColors[std::min(theIndex, static_cast<int>(sizeof(gZombatarColors) / sizeof(gZombatarColors[0])) - 1)];
 }
 

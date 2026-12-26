@@ -12,6 +12,13 @@ cabecera SPDX). LGPL-3.0 puede incluirse en un proyecto GPL-3.0.
 Estos archivos se copiaron **sin modificar** y todavía no se compilan. Cualquier cambio posterior debe
 anotarse aquí, con la fecha y el motivo.
 
+## Decisión de licencia: sin framework de PopCap
+El framework de PopCap (PopCap Games Framework License 1.1, con su cláusula de reconocimiento) ya no está en el
+repositorio. El Zombatar se dibuja con `src/zombatar_raster/` (código propio, GPL-3.0), y la decodificación de imágenes
+usa `third_party/stb/stb_image.h` (dominio público). Así no hay código con cláusulas que choquen con GPL-3.
+Los archivos de `src/zombatar_portable/` (`Zombatar.h`, `Zombatar.cpp`) son de PvZ-Portable (LGPL-3.0-or-later),
+con las rutas de include y los tipos adaptados a `zraster` (ver abajo).
+
 ## Datos del juego
 Este repositorio no contiene recursos de PopCap Games ni de Electronic Arts. El Zombatar necesita el
 `main.pak` del juego de PC del propio usuario.
@@ -19,26 +26,7 @@ Este repositorio no contiene recursos de PopCap Games ni de Electronic Arts. El 
 ## Módulo de datos del Zombatar
 `src/zombatar/` está generado a partir de los encabezados de PvZ-Portable (LGPL-3.0-or-later).
 
-## Framework SexyAppFramework (PvZ-Portable)
-`src/SexyAppFramework/` es una copia sin cambios del framework de PvZ-Portable
-(`src/SexyAppFramework/`, mismo autor). Sus archivos llevan `LGPL-3.0-or-later AND LicenseRef-PopCap`
-(111 archivos) y algunos llevan `(WTFPL OR CC0-1.0) AND Apache-2.0`. Por eso se aplican también las
-condiciones de la **PopCap Games Framework License 1.1**, cuyo texto completo está en
-`src/SexyAppFramework/LICENSE` (condición 1: incluirlo en el código redistribuido).
 
-Reconocimiento obligatorio (condición 2 de la licencia PopCap), para la documentación del usuario:
-
-> This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc.
-> All rights reserved. (http://popcapframework.sourceforge.net/)
-
-Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar productos derivados.
-
-## Cambios hechos en el framework para este port
-- **JPEG:** la decodificación de JPG usa `src/SexyAppFramework/imagelib/stb_image.h` (stb_image v2.34, dominio
-  público, https://github.com/nothings/stb). Ya no se usa libjpeg. Escribir JPG devuelve `false`.
-- **Sonido:** el framework usa `NullSoundManager` (`sound/NullSoundManager.h`) cuando se compila con
-  `PVZ_NULL_AUDIO`. No reproduce nada. SDL3_mixer y libopenmpt no se usan.
-- Estos cambios están marcados con `PVZ_NULL_AUDIO` o con comentarios en `ImageLib.cpp`.
 
 ## Cambios en el código de PvZ-Portable copiado
 - `src/zombatar_portable/Zombatar.h`: las rutas de `#include` del framework pasan de `../../SexyAppFramework/` a
@@ -57,3 +45,15 @@ Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar pr
   (usa `zombatar_layout` y `zombatar_draft`). Código nuevo.
 - `src/zombatar_render/zombatar_screen.*` y `zombatar_terms.*`: controlador de la pantalla y condiciones de uso,
   con las reglas de `ZombatarWidget` y `ZombatarTOS` (PvZ-Portable, LGPL-3.0-or-later). Código nuevo.
+
+## Cambios en Zombatar.h (PvZ-Portable)
+- Se quitaron los `#include` del framework de PopCap: `Common.h` y `graphics/Color.h` se sustituyen por
+  `zraster` (`src/zombatar_raster/raster.h`). `Sexy::Color` pasa a `zraster::Color`, y `Sexy::FromLE32/ToLE32` a
+  `zraster::FromLE32/ToLE32`. No hay cambios de lógica.
+- Se quitaron `ZombatarWidget.*` y `ZombatarTOS.*`: dependían del framework. Su comportamiento se reproduce en
+  `src/zombatar_render/` (ver `docs/zombatar-port-plan.md`).
+
+## Código nuevo derivado de la lógica de PvZ-Portable
+- `src/zombatar_render/` (`zombatar_compose`, `zombatar_draft`, `zombatar_layout`, `zombatar_screen`,
+  `zombatar_screen_draw`, `zombatar_terms`): reglas de `ZombatarWidget` y `ZombatarTOS` (LGPL-3.0-or-later).
+- `src/zombatar_raster/`: capa de dibujo propia (GPL-3.0).

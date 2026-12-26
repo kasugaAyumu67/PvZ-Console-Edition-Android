@@ -1,0 +1,33 @@
+// Draws the creation screen from a ScreenController: background, tabs, the grid of the current page, the colour swatches,
+// the preview and the buttons. The art is the Zombatar art of the player's pak (see tests/zombatar_compose for how the
+// pieces are extracted). Uses only zraster, so no PopCap-licensed code is involved.
+#pragma once
+
+#include <filesystem>
+#include <string>
+
+#include "raster.h"
+#include "zombatar_layout.h"
+#include "zombatar_screen.h"
+
+namespace zombatar {
+
+struct ScreenAssets {
+    zraster::Image bg, widgetBg, innerBg, cellBg, cellHighlight, cellNone, swatch;
+    zraster::Image tabs[NUM_ZOMBATAR_PAGES];
+    zraster::Image hair[16];      // thumbnails of the hair page (index = part index)
+    zraster::Image clothes1, hair1, hair1Mask;  // preview pieces
+    zraster::Image finished, view, back;
+    bool hasTabs[NUM_ZOMBATAR_PAGES] = {};
+};
+
+// Loads every image from a directory with the names used by tests/zombatar_compose/extract_pieces.py. False when a
+// required image is missing.
+bool LoadScreenAssets(const std::filesystem::path& dir, ScreenAssets& out);
+
+// Sizes of the screen's controls from the loaded images (the widget's fallbacks when an image is missing).
+ScreenSizes SizesFrom(const ScreenAssets& a);
+
+void DrawScreen(zraster::Canvas& c, const ScreenController& controller, const ScreenAssets& a);
+
+}  // namespace zombatar
