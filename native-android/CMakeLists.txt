@@ -97,7 +97,25 @@ set(PVZ_SOURCES
 )
 list(TRANSFORM PVZ_SOURCES PREPEND "${PVZ_ROOT}/")
 
-add_library(pvz SHARED ${PVZ_SOURCES} ${PVZ_ROOT}/third_party/hash/sha256.cpp android_input_pvz.cpp
+# The Zombatar: data, software raster (stb_image, the only stb implementation in this build), the screens and the
+# rules from PvZ-Portable. No PopCap framework code (src/SexyAppFramework is not built here).
+set(PVZ_ZOMBATAR_SOURCES
+    src/zombatar/zombatar_core.cpp
+    src/zombatar/zombatar_store.cpp
+    src/zombatar_portable/Zombatar.cpp
+    src/zombatar_raster/raster.cpp
+    src/zombatar_raster/stb_image_impl.cpp
+    src/zombatar_render/zombatar_compose.cpp
+    src/zombatar_render/zombatar_draft.cpp
+    src/zombatar_render/zombatar_flow.cpp
+    src/zombatar_render/zombatar_layout.cpp
+    src/zombatar_render/zombatar_screen.cpp
+    src/zombatar_render/zombatar_screen_draw.cpp
+    src/zombatar_render/zombatar_terms.cpp
+)
+list(TRANSFORM PVZ_ZOMBATAR_SOURCES PREPEND "${PVZ_ROOT}/")
+
+add_library(pvz SHARED ${PVZ_SOURCES} ${PVZ_ZOMBATAR_SOURCES} ${PVZ_ROOT}/third_party/hash/sha256.cpp android_input_pvz.cpp
     ${PVZ_ROOT}/src/android/pvz_aaudio_driver.cpp)
 # SDLActivity loads libmain.so and calls SDL_main in it (rexglue_configure_target adds the SDK's SDL entry point).
 set_target_properties(pvz PROPERTIES OUTPUT_NAME main)
@@ -105,6 +123,10 @@ target_compile_definitions(pvz PRIVATE PVZ_ANDROID=1)
 target_include_directories(pvz PRIVATE
     ${PVZ_ROOT}
     ${PVZ_ROOT}/src
+    ${PVZ_ROOT}/src/zombatar
+    ${PVZ_ROOT}/src/zombatar_portable
+    ${PVZ_ROOT}/src/zombatar_raster
+    ${PVZ_ROOT}/src/zombatar_render
     ${PVZ_GEN_DIR}
     ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(pvz PRIVATE pvz_recomp rex::runtime log android aaudio)
