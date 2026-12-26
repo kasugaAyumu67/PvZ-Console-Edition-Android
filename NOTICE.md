@@ -39,3 +39,11 @@ Condición 3: no usar los nombres "PopCap" ni "PopCap Games" para promocionar pr
 - **Sonido:** el framework usa `NullSoundManager` (`sound/NullSoundManager.h`) cuando se compila con
   `PVZ_NULL_AUDIO`. No reproduce nada. SDL3_mixer y libopenmpt no se usan.
 - Estos cambios están marcados con `PVZ_NULL_AUDIO` o con comentarios en `ImageLib.cpp`.
+
+## Cambios en el código de PvZ-Portable copiado
+- `src/zombatar_portable/Zombatar.h`: las rutas de `#include` del framework pasan de `../../SexyAppFramework/` a
+  `../SexyAppFramework/` porque el archivo está ahora en `src/zombatar_portable/`. No hay cambios de lógica.
+
+## Código nuevo derivado de la lógica de PvZ-Portable
+- `src/zombatar_render/zombatar_compose.*`: reproduce `DrawPartImage` y `DrawImageColorized` de
+  `ZombatarWidget.cpp` (PvZ-Portable, LGPL-3.0-or-later). Es código nuevo, escrito a partir de esas reglas.
