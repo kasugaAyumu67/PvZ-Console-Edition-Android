@@ -89,6 +89,7 @@ class PerfLogger(private val context: Context, private val file: File) {
             appendLine("# fecha=${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(startedAt))}")
             appendLine("# dispositivo=${Build.MANUFACTURER} ${Build.MODEL} hardware=${Build.HARDWARE} android=${Build.VERSION.RELEASE}")
             appendLine("# nucleos=$cores ram_total_mb=${totalRamMb()}")
+            appendLine("# soc=${CpuAffinity.socName()} mhz_max_por_nucleo=${CpuAffinity.maxMhzPerCore(cores)}")
             appendLine("# limite_fps=${FrameLimit.effective(context)} (pvz_frame_limit, vsync ${if (GameOptions.vsyncOn(context)) "on = refresco de la pantalla" else "off"}); audio: lineas \"PvZ audio 1 s\" en los logs del juego")
             appendLine("# cpu = % de un núcleo del proceso; top = hilos con más CPU en ese segundo (nombre y %)")
             appendLine("# therm = estado térmico (0 normal, 1 luz, 2 moderado, 3 severo, 4 crítico, 5 emergencia, 6 apagado)")

@@ -87,7 +87,12 @@ object GameOptions {
         "pvz_fps_counter", "Contador de FPS", listOf("false", "true"), listOf("No", "Sí"), "false",
     )
 
-    val performanceChoices = listOf(vsync, renderScale, audioDriver, audioLowLatency, fpsCounter)
+    // The app keeps the game's threads off the slowest CPU cluster (CpuAffinity). A switch of the app, not of the game.
+    val bigCores = Choice(
+        "pvz_android_big_cores", "Fijar hilos a núcleos rápidos", listOf("true", "false"), listOf("Sí", "No"), "true",
+    )
+
+    val performanceChoices = listOf(vsync, renderScale, audioDriver, audioLowLatency, fpsCounter, bigCores)
     val extraChoices = listOf(bonusGames)
     val originalCheats = listOf(
         cheatMustache, cheatTrickedOut, cheatFuture, cheatPinata, cheatDance, cheatDaisies, cheatSukhbir,
@@ -175,6 +180,9 @@ object GameOptions {
      */
     fun fpsCounterOn(context: Context): Boolean = stored(context, fpsCounter) == "true"
 
+    /** On by default: the game's threads stay off the slowest CPU cluster when the phone has one (CpuAffinity). */
+    fun bigCoresOn(context: Context): Boolean = (stored(context, bigCores) ?: bigCores.defaultValue) == "true"
+
     fun arguments(context: Context): List<String> =
-        allChoices.filter { it !== vsync && it !== fpsCounter }.mapNotNull { choice -> stored(context, choice)?.let { "--${choice.key}=$it" } }
+        allChoices.filter { it !== vsync && it !== fpsCounter && it !== bigCores }.mapNotNull { choice -> stored(context, choice)?.let { "--${choice.key}=$it" } }
 }

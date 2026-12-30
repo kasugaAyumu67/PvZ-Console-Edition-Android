@@ -869,3 +869,23 @@ Revisada la auditoría del PC (`docs/native-port/reports/audit-2026-12-19.md`). 
 - El CI (logs de la sesión 32) fallaba al enlazar `libmain.so`: `undefined symbol: PaceFrameCount` y `SetPaceCap`.
 - Causa: las declaraciones `namespace pvz { ... }` estaban dentro del bloque `extern "C"`, así que se enlazaban como C
   (sin mangling), mientras que las definiciones de `startup_video.cpp` son C++. Las declaraciones se movieron fuera.
+
+### Sesión 17: optimización para otros teléfonos (sin probar en dispositivo)
+
+Encargo: mejorar el rendimiento en más teléfonos, sin tocar la lógica del juego. Los shaders quedan fuera (no hay una vía
+viable en el teléfono que atacara el cuello de botella real, que es el driver compilando pipelines).
+
+| Cambio | Dónde | Por qué |
+|---|---|---|
+| Hilos del juego fuera del clúster lento | `CpuAffinity.kt`, `android_input_pvz.cpp` (`setCpuMaskNative`), `GameActivity.onCreate` | En el log del 2026-12-08 los núcleos grandes bajaban de 1800 a 798 MHz en segundos. Se leen las frecuencias máximas de `/sys/devices/system/cpu` y se excluye el clúster más lento. Si todos los núcleos son iguales, no cambia nada. |
+| Opción para desactivarlo | `GameOptions.bigCores` (clave `pvz_android_big_cores`, por defecto **Sí**) | Por si algún teléfono empeora. No se pasa al juego como argumento. |
+| SoC y frecuencias en el registro | `PerfLogger.writeHeader`: `# soc=… mhz_max_por_nucleo=…` | Para comparar teléfonos cuando alguien reporte rendimiento. |
+
+Comprobado aquí: la función nativa compila con `g++ -Wall -Wextra -fsyntax-only` usando cabeceras JNI de sustitución.
+No compilado: el Kotlin (no hay compilador ni NDK en el entorno). Lo valida el workflow `android.yml`.
+
+Pendiente de probar en dispositivo: que el juego siga fluido con el clúster lento fuera (los hilos de audio también
+quedan fuera), y que en un teléfono con núcleos iguales el registro muestre `changed=-1` sin efectos.
+
+**Ultrawide:** el modo "sin estirar" (`DISPLAY_UNSTRETCHED`, parche 0016) ya existe y rellena las franjas con los bordes
+del marco. Lo que falta es el lienzo realmente más ancho, que depende del código generado y no se puede escribir sin probar.

@@ -72,6 +72,10 @@ object NativeBridge {
         if (loaded) padAxisNative(x, y)
     }
 
+    /** Sets the CPUs the process's threads may run on (bit n = CPU n). Returns the threads changed, or -1. */
+    fun setCpuMask(mask: Long): Int = if (loaded) guarded("setCpuMask", -1) { setCpuMaskNative(mask) } else -1
+
+    @JvmStatic private external fun setCpuMaskNative(mask: Long): Int
     @JvmStatic private external fun setGameSpeedNative(level: Int)
     @JvmStatic private external fun collectAllNative()
     @JvmStatic private external fun frameCountNative(): Long

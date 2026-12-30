@@ -68,6 +68,8 @@ class GameActivity : SDLActivity() {
         // Lifecycle trace (logcat tag PvZ): saved state means Android recreated the activity after a stop.
         Log.i(tag, "lifecycle: onCreate saved=${savedInstanceState != null}")
         super.onCreate(savedInstanceState)
+        // Keep the game's threads off the slowest CPU cluster (CpuAffinity). Threads the game creates later inherit it.
+        if (GameOptions.bigCoresOn(this)) CpuAffinity.apply()
         hideSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 

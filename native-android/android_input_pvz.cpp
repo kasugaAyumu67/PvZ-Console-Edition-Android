@@ -6,6 +6,12 @@
 #include <SDL3/SDL.h>
 #include <jni.h>
 
+#include <dirent.h>
+#include <sched.h>
+#include <sys/types.h>
+
+#include <cstdlib>
+
 namespace {
 
 SDL_Joystick* g_pad = nullptr;
@@ -164,4 +170,28 @@ namespace pvz::collect { void Request(); }
 
 extern "C" {
 JNIEXPORT void JNICALL Java_com_pvz_hd_NativeBridge_collectAllNative(JNIEnv*, jclass) { pvz::collect::Request(); }
+}  // extern "C"
+
+// CPU placement (CpuAffinity.kt): sets the affinity of every thread of the process to the CPUs in `mask` (bit n = CPU n).
+// Threads created later inherit the mask from their creator, so setting it before the game starts keeps the whole game
+// off the cores the mask leaves out. Returns the number of threads it changed, or -1 when none could be changed.
+extern "C" {
+JNIEXPORT jint JNICALL Java_com_pvz_hd_NativeBridge_setCpuMaskNative(JNIEnv*, jclass, jlong mask) {
+  cpu_set_t set;
+  CPU_ZERO(&set);
+  for (int cpu = 0; cpu < 64; ++cpu) {
+    if (mask & (static_cast<jlong>(1) << cpu)) CPU_SET(cpu, &set);
+  }
+  if (CPU_COUNT(&set) == 0) return -1;
+  int changed = 0;
+  DIR* tasks = opendir("/proc/self/task");
+  if (!tasks) return sched_setaffinity(0, sizeof(set), &set) == 0 ? 1 : -1;
+  while (dirent* entry = readdir(tasks)) {
+    if (entry->d_name[0] == '.') continue;
+    const pid_t tid = static_cast<pid_t>(std::atoi(entry->d_name));
+    if (tid > 0 && sched_setaffinity(tid, sizeof(set), &set) == 0) ++changed;
+  }
+  closedir(tasks);
+  return changed > 0 ? changed : -1;
+}
 }  // extern "C"
