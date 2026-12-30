@@ -41,7 +41,7 @@ env:
 jobs:
   input:
     name: Check secrets and default.xex
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +68,7 @@ jobs:
 
   sdk:
     name: ReXGlue SDK for Android (cached)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -167,7 +167,7 @@ jobs:
   apk:
     name: Build the APK
     needs: [input, sdk]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
